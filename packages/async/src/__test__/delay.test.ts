@@ -38,7 +38,7 @@ test('Delay.resolve with rejected promise', async () => {
 
 test('await Delay.resolve with rejected promise', async () => {
   const d = Delay.resolve(Promise.reject(Error('foobar')))
-  await expect(() => d).rejects.toThrowError('foobar')
+  await expect(() => d).rejects.toThrow('foobar')
 })
 
 test('Delay.reject with value', () => {
@@ -48,7 +48,7 @@ test('Delay.reject with value', () => {
 
 test('await Delay.reject with value', async () => {
   const d = Delay.reject(Error('foobar'))
-  await expect(() => d).rejects.toThrowError('foobar')
+  await expect(() => d).rejects.toThrow('foobar')
 })
 
 test('Delay.reject with fulfilled promise', async () => {
@@ -60,7 +60,7 @@ test('Delay.reject with fulfilled promise', async () => {
 
 test('await Delay.reject with fulfilled promise', async () => {
   const d = Delay.reject(Promise.resolve(Error('foobar')))
-  await expect(() => d).rejects.toThrowError('foobar')
+  await expect(() => d).rejects.toThrow('foobar')
 })
 
 test('Delay.reject with rejected promise', async () => {
@@ -72,7 +72,7 @@ test('Delay.reject with rejected promise', async () => {
 
 test('await Delay.reject with rejected promise', async () => {
   const d = Delay.reject(Promise.reject(Error('foobar')))
-  await expect(() => d).rejects.toThrowError('foobar')
+  await expect(() => d).rejects.toThrow('foobar')
 })
 
 test('wrap of fulfilled Delay runs immediately', () => {
