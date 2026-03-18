@@ -8,9 +8,9 @@
   },
   "dependencies": {
     "@minissg/render-solid": "^4.0.3",
-    "solid-js": "^1.9.10",
-    "vite": "^7.3.0",
+    "solid-js": "^1.9.11",
+    "vite": "^8.0.0",
     "vite-plugin-minissg": "^5.1.1",
-    "vite-plugin-solid": "^2.11.10"
+    "vite-plugin-solid": "^2.11.11"
   }
 }
