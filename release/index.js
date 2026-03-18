@@ -64,7 +64,7 @@ for (const { dirname, dir, packageJson, releaseJson } of packageList) {
       ],
       [
         monorepo(github, options, 'github'),
-        { successComment: false, failComment: false }
+        { successCommentCondition: false, failCommentCondition: false }
       ]
     ]
   }
