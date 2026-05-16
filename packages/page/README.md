@@ -117,7 +117,7 @@ import minissgPreact from '@minissg/render-preact'
 
 export default defineConfig({
   build: {
-    rollupOptions: {
+    rolldownOptions: {
       input: './index.html.jsx'
     }
   },

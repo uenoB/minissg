@@ -1,7 +1,7 @@
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { format } from 'node:util'
-import type { Environment, Plugin, Rollup } from 'vite'
+import type { Environment, Plugin, Rolldown } from 'vite'
 import type { ResolvedOptions } from './options'
 import { Site } from './site'
 import { type Module, ModuleName } from './module'
@@ -27,9 +27,9 @@ const emitPages = async (
   )
 
 const emitFiles = async (
-  this_: Rollup.PluginContext,
+  this_: Rolldown.PluginContext,
   site: Site,
-  bundle: Rollup.OutputBundle,
+  bundle: Rolldown.OutputBundle,
   pages: ReadonlyMap<string, Pick<ServerPage, 'body'>>
 ): Promise<null> =>
   await mapReduce({
@@ -55,7 +55,7 @@ const emitFiles = async (
   })
 
 const generateErasure = async (
-  this_: Rollup.PluginContext,
+  this_: Rolldown.PluginContext,
   site: Site
 ): Promise<Map<string, string[]>> => {
   const assetGenerators = await traverseGraph({
@@ -120,7 +120,7 @@ export const buildPlugin = (
       const client = config.environments['client'] // put client at last
       delete config.environments['client']
       config.environments['client'] = client
-      const env = { build: { rollupOptions: { input: [Root] } } }
+      const env = { build: { rolldownOptions: { input: [Root] } } }
       return { environments: { ssr: env, client: env } }
     },
 

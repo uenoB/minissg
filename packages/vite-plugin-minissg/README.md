@@ -1242,7 +1242,7 @@ The association must be specified in one of the following forms:
 
 * Minissg often prevents Vite's optimizeDeps feature from working as
   expected for some reasons including the following:
-  * Minissg sets a virtual module to `build.rollupOptions.input` and
+  * Minissg sets a virtual module to `build.rolldownOptions.input` and
     therefore optimizeDeps cannot find the actual entry scripts.
   * Even if optimizeDeps can find entries, those in Minissg is for
     server-side codes, whereas optimizeDeps is for client-side codes.
@@ -1272,7 +1272,7 @@ The association must be specified in one of the following forms:
 * Minissg preserves the Vite's original HTML support.
   Actually, Minissg deals with HTML files in the same way as asset
   files.
-  If an HTML file is found in `build.rollupOptions.input` or an
+  If an HTML file is found in `build.rolldownOptions.input` or an
   `import`, it is transformed by Vite (and its plugins) and included
   in the destination site as expected.
 

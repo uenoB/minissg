@@ -1,4 +1,4 @@
-import type { Environment, Plugin, Rollup } from 'vite'
+import type { Environment, Plugin, Rolldown } from 'vite'
 import { init, parse } from 'es-module-lexer'
 import MagicString from 'magic-string'
 import { script, link } from './html'
@@ -74,7 +74,7 @@ export const clientNodeInfo = <Node>(
 }
 
 const setupRoot = async (
-  this_: Rollup.PluginContext,
+  this_: Rolldown.PluginContext,
   pluginOptions: ResolvedOptions
 ): Promise<string> => {
   const elems = Array.from(pluginOptions.input, async ([name, id]) => {
@@ -149,7 +149,7 @@ export const loaderPlugin = (
           }
           return r
         }
-        let r: Rollup.PartialResolvedId | null = { id }
+        let r: Rolldown.PartialResolvedId | null = { id }
         if (isVirtual(v, 'Exact', 2)) {
           r = v[2] === 'resolve' ? resolveQuery({ id: v[1] }) : { id: v[1] }
         } else if (v == null) {
