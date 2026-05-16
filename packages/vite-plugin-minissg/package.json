@@ -48,7 +48,7 @@
   ],
   "dependencies": {
     "debug": "^4.4.3",
-    "es-module-lexer": "^2.0.0",
+    "es-module-lexer": "^2.1.0",
     "magic-string": "^0.30.21",
     "mrmime": "^2.0.1"
   },
@@ -56,6 +56,6 @@
     "vite": "^8"
   },
   "devDependencies": {
-    "@types/debug": "^4.1.12"
+    "@types/debug": "^4.1.13"
   }
 }
