@@ -9,9 +9,12 @@ import { type Page, run } from './run'
 import { injectHtmlHead } from './html'
 import type { LibModule, ServerPage, ServerResult } from './loader'
 import { Root, Root0, Lib, Head, clientNodeInfo } from './loader'
-import { addSet, mapReduce, traverseGraph } from './util'
+import { type Null, addSet, mapReduce, traverseGraph } from './util'
 
 const fileURL = (...a: string[]): string => pathToFileURL(resolve(...a)).href
+
+const isExternal = (info: Rolldown.ModuleInfo | null): boolean =>
+  (info?.meta['minissg'] as { isExternal: boolean } | Null)?.isExternal === true
 
 const emitPages = async (
   staticImports: ReadonlyMap<string, Iterable<string>>,
@@ -131,9 +134,9 @@ export const buildPlugin = (
       const staticImports = await traverseGraph({
         nodes: [id],
         nodeInfo: async id => {
-          if (this.getModuleInfo(id)?.isExternal === true) return {}
+          if (isExternal(this.getModuleInfo(id))) return {}
           const info = await this.load({ id, resolveDependencies: true })
-          if (info.isExternal) return {}
+          if (isExternal(info)) return {}
           const next = info.importedIds
           const entries = info.dynamicallyImportedIds
           return clientNodeInfo({ next, entries }, id, site)
