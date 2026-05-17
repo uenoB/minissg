@@ -1,1 +1,10 @@
 packages: ['example/*', 'packages/*', 'template/*', release]
+overrides:
+  'vite-plugin-minissg': 'workspace:^'
+  '@minissg/async': 'workspace:^'
+  '@minissg/page': 'workspace:^'
+  '@minissg/render-preact': 'workspace:^'
+  '@minissg/render-react': 'workspace:^'
+  '@minissg/render-solid': 'workspace:^'
+  '@minissg/render-svelte': 'workspace:^'
+  '@minissg/render-vue': 'workspace:^'
