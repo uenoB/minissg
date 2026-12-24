@@ -32,6 +32,6 @@ const debugTimerImpl = async <X>(
   }
 }
 
-export const debugTimer = /*#__PURE__*/ d.enabled
+export const debugTimer = d.enabled
   ? debugTimerImpl
   : <X>(task: PromiseLike<X>) => task
