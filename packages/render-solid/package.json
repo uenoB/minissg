@@ -12,7 +12,6 @@
   "type": "module",
   "sideEffects": false,
   "module": "dist/index.js",
-  "main": "dist/index.cjs",
   "publishConfig": {
     "access": "public",
     "provenance": true
@@ -21,15 +20,11 @@
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
-      "import": "./dist/index.js",
-      "default": "./dist/index.cjs"
+      "import": "./dist/index.js"
     },
     "./package.json": "./package.json"
   },
   "files": [
-    "dist/index.cjs",
-    "dist/index.cjs.map",
-    "dist/index.d.cts",
     "dist/index.d.ts",
     "dist/index.js",
     "dist/index.js.map"
