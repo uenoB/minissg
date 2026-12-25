@@ -191,7 +191,6 @@ export const buildPlugin = (
 
     closeBundle: {
       order: 'post', // defer invoking onClose as much as possible
-      sequential: true,
       async handler() {
         const { ssr } = stateMap.get(this.environment) ?? {}
         if (ssr?.onClose == null) return
