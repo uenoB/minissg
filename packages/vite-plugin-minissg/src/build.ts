@@ -1,4 +1,3 @@
-import { builtinModules } from 'node:module'
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { format } from 'node:util'
@@ -141,7 +140,12 @@ export const buildPlugin = (
           // modules flips them from external to non-external.
           let info = this.getModuleInfo(id)
           if (info == null) {
-            if (id.startsWith('node:') || builtinModules.includes(id)) return {}
+            // Ask the resolver whether the module is external (e.g. a
+            // Node builtin or a bare import in the ssr environment) before
+            // loading it: this.load() on an external module flips it from
+            // external to non-external.
+            const r = await this.resolve(id, undefined, { skipSelf: true })
+            if (r?.external === true) return {}
             info = await this.load({ id, resolveDependencies: true })
           }
           if (isExternal(info)) return {}
