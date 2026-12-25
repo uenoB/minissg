@@ -155,10 +155,7 @@ export const loaderPlugin = (
         } else if (v == null) {
           r = await this.resolve(id, importer, { ...options, skipSelf: true })
           if (r == null) return r
-          // Rolldown's ModuleInfo does not have isExternal property.
-          const isExternal = Boolean(r.external)
-          r = { ...r, meta: { ...r.meta, minissg: { isExternal } } }
-          if (isExternal || r.id.includes('\0')) return r
+          if (Boolean(r.external) || r.id.includes('\0')) return r
           r = resolveQuery(r)
         }
         if (!r.id.startsWith('\0') && (v = getVirtual(r.id)) != null) {

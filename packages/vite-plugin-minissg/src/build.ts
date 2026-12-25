@@ -9,12 +9,9 @@ import { type Page, run } from './run'
 import { injectHtmlHead } from './html'
 import type { LibModule, ServerPage, ServerResult } from './loader'
 import { Root, Root0, Lib, Head, clientNodeInfo } from './loader'
-import { type Null, addSet, mapReduce, traverseGraph } from './util'
+import { addSet, mapReduce, traverseGraph } from './util'
 
 const fileURL = (...a: string[]): string => pathToFileURL(resolve(...a)).href
-
-const isExternal = (info: Rolldown.ModuleInfo | null): boolean =>
-  (info?.meta['minissg'] as { isExternal: boolean } | Null)?.isExternal === true
 
 const emitPages = async (
   staticImports: ReadonlyMap<string, Iterable<string>>,
@@ -136,8 +133,9 @@ export const buildPlugin = (
         nodeInfo: async id => {
           // Use the already-parsed module info when available. Calling
           // this.load() for the module whose moduleParsed hook is running
-          // (Root0) deadlocks in Rolldown, and this.load() on external
-          // modules flips them from external to non-external.
+          // (Root0) deadlocks in Rolldown. Parsed modules were loaded by
+          // Rolldown normally, so no externality check is needed here:
+          // external modules have no imports to traverse.
           let info = this.getModuleInfo(id)
           if (info == null) {
             // Ask the resolver whether the module is external (e.g. a
@@ -148,7 +146,6 @@ export const buildPlugin = (
             if (r?.external === true) return {}
             info = await this.load({ id, resolveDependencies: true })
           }
-          if (isExternal(info)) return {}
           const next = info.importedIds
           const entries = info.dynamicallyImportedIds
           return clientNodeInfo({ next, entries }, id, site)
