@@ -1,3 +1,4 @@
+import { builtinModules } from 'node:module'
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { format } from 'node:util'
@@ -134,8 +135,15 @@ export const buildPlugin = (
       const staticImports = await traverseGraph({
         nodes: [id],
         nodeInfo: async id => {
-          if (isExternal(this.getModuleInfo(id))) return {}
-          const info = await this.load({ id, resolveDependencies: true })
+          // Use the already-parsed module info when available. Calling
+          // this.load() for the module whose moduleParsed hook is running
+          // (Root0) deadlocks in Rolldown, and this.load() on external
+          // modules flips them from external to non-external.
+          let info = this.getModuleInfo(id)
+          if (info == null) {
+            if (id.startsWith('node:') || builtinModules.includes(id)) return {}
+            info = await this.load({ id, resolveDependencies: true })
+          }
           if (isExternal(info)) return {}
           const next = info.importedIds
           const entries = info.dynamicallyImportedIds
@@ -153,7 +161,15 @@ export const buildPlugin = (
       } else {
         if (server.result == null) this.error('ssr result not available')
         for (const outputName of server.result.pages.keys()) {
-          emitChunk(Head(outputName, 'html'))
+          // Name the chunk after the output file (e.g. 'index' for
+          // 'index.html'); Rolldown would otherwise derive the name
+          // from the virtual Head module id.
+          this.emitFile({
+            type: 'chunk',
+            id: Head(outputName, 'html'),
+            name: outputName.replace(/\.[^.]*$/, ''),
+            preserveSignature: 'strict'
+          })
         }
         stateMap.set(this.environment, { site })
       }
