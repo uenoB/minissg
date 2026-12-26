@@ -2,8 +2,7 @@ export type Public<X> = Omit<X, `#${string}`>
 
 export const isAbsURL = (url: string): boolean => {
   try {
-    void new URL(url)
-    return true
+    return new URL(url).protocol !== ''
   } catch {
     return false
   }
