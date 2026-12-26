@@ -173,10 +173,15 @@ class PageFactory<
       const itemIndex = pageIndex * pageSize
       const items = allItems.slice(itemIndex, itemIndex + pageSize)
       const relPath = copyRelPath(await this.tree.page.paginatePath(pageIndex))
-      const page = undefined as unknown as This // dummy
-      const pagi = { pages, page, pageIndex, items, itemIndex, numAllItems }
+      // The page does not exist until createSubpage() runs, but content
+      // must already be passed to it; load() is only invoked later, so
+      // content can read the real page from this binding by then.
+      let pagi = undefined as unknown as Page.Paginate<Item, This> & {
+        page: PageBase<Base, This, Load>
+      }
       const content = (): Loaded<Load> => Reflect.apply(load, pagi.page, [pagi])
-      pagi.page = this.createSubpage(dir, relPath, content).page
+      const page = this.createSubpage(dir, relPath, content).page
+      pagi = { pages, page, pageIndex, items, itemIndex, numAllItems }
       pages.push(pagi)
     }
     return dir
