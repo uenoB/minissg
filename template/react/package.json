@@ -8,10 +8,10 @@
   },
   "dependencies": {
     "@minissg/render-react": "^3.0.3",
-    "@vitejs/plugin-react": "^6.0.2",
-    "react": "^19.2.6",
-    "react-dom": "^19.2.6",
-    "vite": "^8.0.13",
+    "@vitejs/plugin-react": "^6.4.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "vite": "^8.4.6",
     "vite-plugin-minissg": "^5.1.1"
   }
 }

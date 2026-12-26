@@ -9,16 +9,16 @@
   "dependencies": {
     "@mdx-js/rollup": "^3.1.1",
     "@minissg/render-preact": "^3.0.3",
-    "@preact/preset-vite": "^2.10.5",
-    "preact": "^10.29.1",
-    "preact-render-to-string": "^6.6.7",
+    "@preact/preset-vite": "^2.10.6",
+    "preact": "^10.29.8",
+    "preact-render-to-string": "^6.8.4",
     "preact-ssr-prepass": "^1.2.2",
     "remark-frontmatter": "^5.0.0",
     "remark-gfm": "^4.0.1",
     "remark-mdx-frontmatter": "^5.2.0",
-    "remark-smartypants": "^3.0.2",
-    "tiged": "^2.12.7",
-    "vite": "^8.0.13",
+    "remark-smartypants": "^3.1.0",
+    "tiged": "^2.12.8",
+    "vite": "^8.4.6",
     "vite-plugin-minissg": "^5.1.1"
   }
 }

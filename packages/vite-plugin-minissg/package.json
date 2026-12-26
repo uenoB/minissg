@@ -43,7 +43,7 @@
   ],
   "dependencies": {
     "debug": "^4.4.3",
-    "es-module-lexer": "^2.1.0",
+    "es-module-lexer": "^2.3.2",
     "magic-string": "^0.30.21",
     "mrmime": "^2.0.1"
   },

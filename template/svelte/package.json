@@ -8,9 +8,9 @@
   },
   "dependencies": {
     "@minissg/render-svelte": "^4.0.2",
-    "@sveltejs/vite-plugin-svelte": "^7.1.2",
-    "svelte": "^5.55.7",
-    "vite": "^8.0.13",
+    "@sveltejs/vite-plugin-svelte": "^7.4.0",
+    "svelte": "^5.63.0",
+    "vite": "^8.4.6",
     "vite-plugin-minissg": "^5.1.1"
   }
 }

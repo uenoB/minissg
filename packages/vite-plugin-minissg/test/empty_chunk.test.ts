@@ -79,9 +79,9 @@ test('CSS modules used in client side appears in the output', async () => {
     })
   ).resolves.toStrictEqual({
     'index.html':
-      '<script type="module" crossorigin src="/assets/index-ByTl0EJr.js"></script>\n<link rel="stylesheet" crossorigin href="/assets/index-CZ0K0HCE.css">\n<p>hello</p>',
+      '<script type="module" crossorigin src="/assets/index-BDyyllUw.js"></script>\n<link rel="stylesheet" crossorigin href="/assets/index-CZ0K0HCE.css">\n<p>hello</p>',
     'assets/index-CZ0K0HCE.css': '._hi_1cqqp_1{color:red}\n',
     // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
-    'assets/index-ByTl0EJr.js': expect.stringContaining('_hi_1cqqp_1')
+    'assets/index-BDyyllUw.js': expect.stringContaining('_hi_1cqqp_1')
   })
 })

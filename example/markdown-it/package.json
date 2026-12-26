@@ -7,9 +7,9 @@
     "serve": "vite preview"
   },
   "dependencies": {
-    "markdown-it": "^14.1.1",
-    "tiged": "^2.12.7",
-    "vite": "^8.0.13",
+    "markdown-it": "^14.4.0",
+    "tiged": "^2.12.8",
+    "vite": "^8.4.6",
     "vite-plugin-minissg": "^5.1.1"
   }
 }
