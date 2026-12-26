@@ -110,16 +110,15 @@ export const buildPlugin = (
     config(config) {
       config.builder ??= {} // enable build for all environments
       config.environments ??= {}
-      config.environments['ssr'] ??= {}
-      config.environments['ssr'].build ??= {}
-      config.environments['ssr'].build.target ??= 'esnext'
-      config.environments['ssr'].build.copyPublicDir ??= false
-      config.environments['ssr'].build.reportCompressedSize ??= false
-      config.environments['client'] ??= {}
-      config.environments['client'].build ??= {}
-      config.environments['client'].build.emptyOutDir ??= pluginOptions.clean
-      const client = config.environments['client'] // put client at last
-      delete config.environments['client']
+      const ssr = (config.environments['ssr'] ??= {})
+      ssr.build ??= {}
+      ssr.build.target ??= 'esnext'
+      ssr.build.copyPublicDir ??= false
+      ssr.build.reportCompressedSize ??= false
+      const client = (config.environments['client'] ??= {})
+      client.build ??= {}
+      client.build.emptyOutDir ??= pluginOptions.clean
+      delete config.environments['client'] // put client at last
       config.environments['client'] = client
       const env = { build: { rolldownOptions: { input: [Root] } } }
       return { environments: { ssr: env, client: env } }
