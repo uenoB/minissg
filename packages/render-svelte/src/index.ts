@@ -18,11 +18,14 @@ const renderer: Renderer = {
         import Component from ${moduleId}
         export * from ${moduleId}
       </script>
+      <script>
+        const props = $props()
+      </script>
       <svelte:element
         this={${div || 'div'}}
         data-hydrate={${id}}
-        data-hydrate-args={JSON.stringify($$props)}>
-        <Component {...$$props} />
+        data-hydrate-args={JSON.stringify(props)}>
+        <Component {...props} />
       </svelte:element>`,
     client: ({ id, moduleId, parameter: div }) => js`
       import { hydrate } from 'svelte'
