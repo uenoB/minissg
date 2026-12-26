@@ -63,6 +63,10 @@ pnpm --recursive --sequential run build # example/* + template/* Vite builds
   `LICENSE` into each package. Every `packages/*` directory must contain
   `package.json` **and** `release.json`, or `release/package-list.js`
   (used by both tsdown and release tooling) fails.
+- tsdown's `root` must stay `packages/<pkg>/src`: it mirrors the input
+  structure relative to `root`, so pointing it at the package dir emits
+  `dist/src/index.js` and breaks every package's `exports` entry
+  (`dist/index.js`).
 - Many packages import from `../../vite-plugin-minissg/src/{util,renderer,module}`
   directly instead of importing the published package. Changing those
   files affects `@minissg/async`, `@minissg/page`, and all renderers;
@@ -87,6 +91,11 @@ pnpm --recursive --sequential run build # example/* + template/* Vite builds
 - Client `moduleParsed` emits Head chunks with an explicit `name`
   derived from the output filename; without it, Rolldown names chunks
   after the virtual module id instead.
+- The ssr environment defaults to `reportCompressedSize: false` and
+  `codeSplitting: false`: ssr output is only imported once to run the
+  pages and is then wiped by the client build, so gzip sizes are noise
+  and code splitting only produces chunks named after base64-encoded
+  virtual module ids.
 
 ## Style and checks
 
