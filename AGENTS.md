@@ -104,6 +104,12 @@ pnpm --recursive --sequential run build # example/* + template/* Vite builds
   not `--write`) plus ESLint, and for `.ts` files runs full `tsc` and
   `vitest run`.
 
+## Commits
+
+- Append an `Assisted-by: <model name>` trailer (separated by a blank
+  line) to every commit message you create in this repo, using the name
+  of the model making the commit (e.g. `Assisted-by: Muse-Glimmer-1.5-30B`).
+
 ## Release
 
 Do not run `node release/index.js` or hand-edit package versions manually.
