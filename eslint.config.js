@@ -1,13 +1,13 @@
 import globals from 'globals'
 import eslintJs from '@eslint/js'
-import eslintTs from 'typescript-eslint'
-import eslintReactRecommended from 'eslint-plugin-react/configs/recommended.js'
+import * as eslintTs from 'typescript-eslint'
+import eslintReact from '@eslint-react/eslint-plugin'
 import eslintSolidRecommended from 'eslint-plugin-solid/configs/recommended'
 import eslintSvelte from 'eslint-plugin-svelte'
 import eslintVue from 'eslint-plugin-vue'
 import eslintNode from 'eslint-plugin-n'
 import eslintPromise from 'eslint-plugin-promise'
-import eslintImport from 'eslint-plugin-import'
+import { importX } from 'eslint-plugin-import-x'
 
 export default [
   { ignores: ['**/dist/**/*', 'packages/vite-plugin-minissg/client.d.ts'] },
@@ -15,14 +15,12 @@ export default [
   eslintJs.configs.recommended,
   eslintNode.configs['flat/recommended-module'],
   eslintPromise.configs['flat/recommended'],
-  eslintImport.flatConfigs.recommended,
+  importX.flatConfigs.recommended,
+  importX.flatConfigs.typescript,
   {
     languageOptions: {
       ecmaVersion: 'latest',
       sourceType: 'module'
-    },
-    settings: {
-      'import/resolver': 'typescript'
     }
   },
   {
@@ -87,12 +85,13 @@ export default [
       'symbol-description': 'error',
       'unicode-bom': 'error',
       yoda: 'error',
-      'import/export': 'error',
-      'import/first': 'error',
-      'import/no-absolute-path': 'error',
-      'import/no-duplicates': 'error',
-      'import/no-named-default': 'error',
-      'import/no-webpack-loader-syntax': 'error',
+      'import-x/export': 'error',
+      'import-x/first': 'error',
+      'import-x/no-absolute-path': 'error',
+      'import-x/no-duplicates': 'error',
+      'import-x/no-named-default': 'error',
+      'import-x/no-webpack-loader-syntax': 'error',
+      'import-x/namespace': 'off',
       'n/handle-callback-err': 'error',
       'n/no-callback-literal': 'error',
       'n/no-extraneous-import': 'off',
@@ -189,26 +188,9 @@ export default [
     languageOptions: { globals: globals.browser }
   },
   {
-    ...eslintReactRecommended,
+    ...eslintReact.configs.recommended,
     files: ['**/*.jsx'],
-    ignores: ['**/template/solid/**/*.jsx'],
-    languageOptions: eslintReactRecommended.languageOptions,
-    settings: { react: { version: '16.0' } }
-  },
-  {
-    files: ['**/*.jsx'],
-    ignores: ['**/template/solid/**/*.jsx'],
-    rules: {
-      'react/jsx-uses-react': 'off',
-      'react/prop-types': 'off',
-      'react/react-in-jsx-scope': 'off'
-    }
-  },
-  {
-    files: ['**/template/{mdx,preact}/**/*.jsx'],
-    rules: {
-      'react/no-unknown-property': ['error', { ignore: ['class'] }]
-    }
+    ignores: ['**/template/solid/**/*.jsx']
   },
   {
     ...eslintSolidRecommended,

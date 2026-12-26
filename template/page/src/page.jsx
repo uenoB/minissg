@@ -1,5 +1,6 @@
 import { Suspense } from 'preact/compat'
 import PageClass from '@minissg/page'
+// eslint-disable-next-line import-x/no-self-import
 import render from './page.jsx?renderer&doctype'
 import Root from './Root'
 import Nav from './Nav'

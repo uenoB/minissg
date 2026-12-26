@@ -1,3 +1,4 @@
+// eslint-disable-next-line import-x/no-self-import
 import render from './index.html.jsx?renderer&doctype'
 import Root from './Root.mdx'
 
