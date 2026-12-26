@@ -115,6 +115,11 @@ export const buildPlugin = (
       ssr.build.target ??= 'esnext'
       ssr.build.copyPublicDir ??= false
       ssr.build.reportCompressedSize ??= false
+      ssr.build.rolldownOptions ??= {}
+      if (!Array.isArray(ssr.build.rolldownOptions.output)) {
+        ssr.build.rolldownOptions.output ??= {}
+        ssr.build.rolldownOptions.output.codeSplitting ??= false
+      }
       const client = (config.environments['client'] ??= {})
       client.build ??= {}
       client.build.emptyOutDir ??= pluginOptions.clean
