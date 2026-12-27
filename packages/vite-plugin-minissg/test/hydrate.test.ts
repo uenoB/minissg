@@ -116,6 +116,51 @@ test('client module with css', async () => {
   expect(dist['assets/browser-By9f1JpU.js']).toContain('client mounted')
 })
 
+// A module imported from both a server page and a ?client module
+// must be recorded on both sides: the server copy is erased in the
+// client build, the client copy keeps the real code. The loader
+// achieves this by COPY-wrapping the second resolution
+// (`?MINISSG-COPY`) so the two sides do not share one module.
+test('module shared between server and client sides', async () => {
+  const dist = await build(
+    {
+      'index.html.js': `
+        import shared from './shared.js'
+        import './browser.js?client'
+        export default () => '<html><head></head><body><div id="shared"></div><p>' + shared() + '</p></body></html>'`,
+      'shared.js': `
+        import './inner.js'
+        export default () => 'shared-value'`,
+      'inner.js': `
+        import './inner.css'
+        export const inner = 1`,
+      'inner.css': '.shared { color: red }',
+      'browser.js': `
+        import shared from './shared.js'
+        document.getElementById('shared').textContent = 'client:' + shared()`
+    },
+    dir => ({
+      input: [dir('./index.html.js?render&doctype')],
+      render: { '**/*.js': renderer }
+    })
+  )
+  expect(Object.keys(dist).sort()).toStrictEqual([
+    'assets/index-Dk4fVLPu.js',
+    'assets/index-a9zuq20O.css',
+    'index.html'
+  ])
+  expect(dist['assets/index-a9zuq20O.css']).toBe('.shared{color:red}\n')
+  expect(dist['index.html']).toBe(
+    '<!DOCTYPE html><html><head><script type="module" crossorigin src="/assets/index-Dk4fVLPu.js"></script>\n' +
+      '<link rel="stylesheet" crossorigin href="/assets/index-a9zuq20O.css">\n' +
+      '</head><body><div id="shared"></div><p>shared-value</p></body></html>'
+  )
+  // The client copy of shared.js must keep the real implementation,
+  // not the erased server stub.
+  expect(dist['assets/index-Dk4fVLPu.js']).toContain('client:shared-value')
+  expect(dist['assets/index-Dk4fVLPu.js']).not.toContain('__MINISSG_ERASED__')
+})
+
 test('static css through helper', async () => {
   await expect(
     build({
