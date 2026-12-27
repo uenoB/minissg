@@ -153,6 +153,12 @@ pnpm --recursive --sequential run build # example/* + template/* Vite builds
 - Append an `Assisted-by: <model name>` trailer (separated by a blank
   line) to every commit message you create in this repo, using the name
   of the model making the commit (e.g. `Assisted-by: Muse-Glimmer-1.5-30B`).
+- One logical change per commit: make a separate commit for each
+  target/topic (fix, feature, docs, test) and do not combine unrelated
+  changes in one commit.
+- The pre-commit hook must pass before committing; do not use
+  `--no-verify` — fix the underlying failure instead (see Style and
+  checks for what `lint-staged` runs).
 
 ## Release
 
