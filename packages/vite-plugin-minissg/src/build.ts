@@ -131,63 +131,52 @@ export const buildPlugin = (
     async moduleParsed({ id }) {
       if (id !== Root0) return
       const site = new Site(this.environment)
-      // In the client environment, load all server-side codes before
-      // loading any client-side code: loading them triggers the post
-      // transform that erases server-side code. (In the ssr environment
-      // the staticImports traversal is deferred to generateBundle, where
-      // every module has been parsed; doing it here races Rolldown's
-      // parallel parsing and can miss modules, which then drops their
-      // client modules — e.g. stylesheets — from the generated head.)
-      if (site.isClient()) {
-        await traverseGraph({
-          nodes: [id],
-          nodeInfo: async id => {
-            // Always load through this.load(): in Vite 8 / Rolldown,
-            // moduleParsed fires while dependencies are still being
-            // resolved in parallel, so getModuleInfo() can return a
-            // module whose importedIds are incomplete, which would
-            // prune the traversal. this.load() resolves dependencies
-            // first. The exception is Root0, whose hook is running:
-            // calling this.load() for it deadlocks.
-            let info = this.getModuleInfo(id)
-            if (id !== Root0) {
-              // Ask the resolver whether the module is external (e.g. a
-              // Node builtin or a bare import in the ssr environment)
-              // before loading it: this.load() on an external module
-              // flips it from external to non-external.
-              const r = await this.resolve(id, undefined, { skipSelf: true })
-              if (r?.external === true) return {}
-              info = await this.load({ id, resolveDependencies: true })
-            }
-            if (info == null) return {}
-            const next = info.importedIds
-            const entries = info.dynamicallyImportedIds
-            return clientNodeInfo({ next, entries }, id, site)
-          }
-        })
-      }
       const emitChunk = (id: string): string =>
         this.emitFile({ type: 'chunk', id, preserveSignature: 'strict' })
       const rootEmitId = emitChunk(Root) // to avoid empty chunk warning
       if (!site.isClient()) {
         const libEmitId = emitChunk(Lib)
-        const ssr = { rootEmitId, libEmitId }
-        stateMap.set(this.environment, { site, ssr })
-      } else {
-        if (server.result == null) this.error('ssr result not available')
-        for (const outputName of server.result.pages.keys()) {
-          // Name the chunk after the output file (e.g. 'index' for
-          // 'index.html'); Rolldown would otherwise derive the name
-          // from the virtual Head module id.
-          this.emitFile({
-            type: 'chunk',
-            id: Head(outputName, 'html'),
-            name: outputName.replace(/\.[^.]*$/, ''),
-            preserveSignature: 'strict'
-          })
-        }
-        stateMap.set(this.environment, { site })
+        stateMap.set(this.environment, {
+          site,
+          ssr: { rootEmitId, libEmitId }
+        })
+        return
       }
+      if (server.result == null) this.error('ssr result not available')
+      // Load only the erasure modules, not the full server graph:
+      // loading a module triggers the post transform that erases it,
+      // and its stub imports pull in the asset-generating children,
+      // whose transitive imports (e.g. Svelte/Vue style modules) are
+      // materialized by resolveDependencies. This establishes the
+      // server-first sideMap order before any client module loads.
+      // Calling this.load() for Root0 itself would deadlock, since its
+      // hook is running.
+      await Promise.all(
+        Array.from(server.result.erasure.keys(), async id => {
+          if (id === Root0) return
+          // Resolve from Root0 first: this records the server side for
+          // the module (its ?renderer, ?hydrate and ?client queries are
+          // resolved as server-side), which the post transform relies
+          // on to erase it. No external check is needed: erasure keys
+          // are non-external by construction, since generateErasure
+          // only records modules whose getModuleInfo is non-null, and
+          // external modules have no ModuleInfo.
+          await this.resolve(id, Root0, { skipSelf: true })
+          await this.load({ id, resolveDependencies: true })
+        })
+      )
+      for (const outputName of server.result.pages.keys()) {
+        // Name the chunk after the output file (e.g. 'index' for
+        // 'index.html'); Rolldown would otherwise derive the name
+        // from the virtual Head module id.
+        this.emitFile({
+          type: 'chunk',
+          id: Head(outputName, 'html'),
+          name: outputName.replace(/\.[^.]*$/, ''),
+          preserveSignature: 'strict'
+        })
+      }
+      stateMap.set(this.environment, { site })
     },
 
     async generateBundle(outputOptions, bundle) {
