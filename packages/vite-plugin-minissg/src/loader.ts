@@ -261,8 +261,20 @@ export const loaderPlugin = (
         const imports = server.result.erasure.get(id)
         if (imports == null) return
         site.debug.build?.('erase server-side code %o', id)
-        const code = imports.map(i => js`import ${Exact(i)}`)
+        // Import each asset-generating module by namespace and re-export
+        // it as the default, so the default export is retained through
+        // the import chain up to the entry. Vite's CSS plugin only
+        // emits a scoped style module when its parent module was
+        // rendered with a default export (cssScopeTo); a bare import
+        // would let Rolldown tree-shake the default away and drop the
+        // parent's styles.
+        const code = imports.map(
+          (i, n) => `import * as __minissg_${n} from ${js`${Exact(i)}`}`
+        )
         code.push('export const __MINISSG_ERASED__ = true')
+        code.push(
+          `export default [${imports.map((_, n) => `__minissg_${n}`).join(', ')}]`
+        )
         return { code: code.join('\n'), map: { mappings: '' } }
       } else {
         await init
@@ -288,13 +300,17 @@ export const loaderPlugin = (
         if (!pluginOptions.clean || !site.isClient()) return
         for (const [chunkName, chunk] of Object.entries(bundle)) {
           if (chunk.type !== 'chunk') continue
-          if (chunk.moduleIds.some(i => sideMap.get(i) !== 'server')) continue
-          // eslint-disable-next-line @typescript-eslint/no-dynamic-delete
-          delete bundle[chunkName]
-          const { sourcemapFileName } = chunk
-          // eslint-disable-next-line @typescript-eslint/no-dynamic-delete
-          if (sourcemapFileName != null) delete bundle[sourcemapFileName]
-          site.debug.loader?.('delete server-side chunk %o', chunkName)
+          // Delete chunks containing only server-side modules (and
+          // Rolldown-internal ones such as \0rolldown/runtime.js,
+          // which have no sideMap entry).
+          if (chunk.moduleIds.every(i => sideMap.get(i) !== 'client')) {
+            // eslint-disable-next-line @typescript-eslint/no-dynamic-delete
+            delete bundle[chunkName]
+            const { sourcemapFileName } = chunk
+            // eslint-disable-next-line @typescript-eslint/no-dynamic-delete
+            if (sourcemapFileName != null) delete bundle[sourcemapFileName]
+            site.debug.loader?.('delete server-side chunk %o', chunkName)
+          }
         }
       }
     }
