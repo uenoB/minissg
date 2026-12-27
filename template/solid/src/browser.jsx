@@ -1,4 +1,4 @@
-import { render } from 'solid-js/web'
+import { render } from '@solidjs/web'
 import Counter from './Counter'
 
 render(() => <Counter />, document.getElementById('counter'))

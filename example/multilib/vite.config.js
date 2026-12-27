@@ -1,7 +1,7 @@
 import { defineConfig } from 'vite'
 import { preact } from '@preact/preset-vite'
 import react from '@vitejs/plugin-react'
-import solid from 'vite-plugin-solid'
+import solid from '@solidjs/vite-plugin'
 import { svelte, vitePreprocess } from '@sveltejs/vite-plugin-svelte'
 import vue from '@vitejs/plugin-vue'
 import minissg from 'vite-plugin-minissg'

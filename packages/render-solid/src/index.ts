@@ -5,9 +5,9 @@ const renderer: Renderer = {
   render: {
     server: () => js`
       import { createComponent } from 'solid-js'
-      import { renderToStringAsync, NoHydration } from 'solid-js/web'
+      import { renderToStream, NoHydration } from '@solidjs/web'
       export default async function render(Component) {
-        return await renderToStringAsync(() => {
+        return await renderToStream(() => {
           return createComponent(NoHydration, {
             get children() {
               return createComponent(Component, {})
@@ -22,9 +22,7 @@ const renderer: Renderer = {
       const withoutScript = params.findIndex(i => i === 'without-script')
       if (withoutScript >= 0) params.splice(withoutScript, 1)
       return js`
-        // I'm not sure whether this is correct, but it works anyway
-        import { sharedConfig } from 'solid-js'
-        import { Dynamic, Hydration, HydrationScript } from 'solid-js/web'
+        import { Dynamic, Hydration, HydrationScript } from '@solidjs/web'
         import Component from ${moduleId}
         export * from ${moduleId}
         export default props => (
@@ -32,9 +30,8 @@ const renderer: Renderer = {
             component={${params[0] ?? 'div'}}
             data-hydrate={${id}}
             data-hydrate-args={JSON.stringify(props)}
-            data-hydrate-key={sharedConfig.getContextId()}
           >
-            <Hydration>
+            <Hydration id={${id}}>
               <Component {...props} />
             </Hydration>
             {${withoutScript < 0} && <HydrationScript />}
@@ -46,11 +43,11 @@ const renderer: Renderer = {
       const div = params[0] ?? 'div'
       const selector = `${div}[data-hydrate=${JSON.stringify(id)}]`
       return js`
-        import { createComponent, hydrate } from 'solid-js/web'
+        import { createComponent, hydrate } from '@solidjs/web'
         import Component from ${moduleId}
         Array.from(document.querySelectorAll(${selector}), elem => {
           const props = JSON.parse(elem.dataset.hydrateArgs)
-          const options = { renderId: elem.dataset.hydrateKey }
+          const options = { renderId: elem.dataset.hydrate }
           hydrate(() => createComponent(Component, props), elem, options)
         })`
     }
