@@ -89,7 +89,6 @@ interface BuildPluginState {
   readonly ssr?: {
     readonly rootEmitId: string
     readonly libEmitId: string
-    readonly staticImports: ReadonlyMap<string, ReadonlySet<string>>
     onClose?: (() => Promise<void>) | undefined
   }
 }
@@ -132,37 +131,47 @@ export const buildPlugin = (
     async moduleParsed({ id }) {
       if (id !== Root0) return
       const site = new Site(this.environment)
-      // load all server-side codes before loading any client-side code
-      const staticImports = await traverseGraph({
-        nodes: [id],
-        nodeInfo: async id => {
-          // Use the already-parsed module info when available. Calling
-          // this.load() for the module whose moduleParsed hook is running
-          // (Root0) deadlocks in Rolldown. Parsed modules were loaded by
-          // Rolldown normally, so no externality check is needed here:
-          // external modules have no imports to traverse.
-          let info = this.getModuleInfo(id)
-          if (info == null) {
-            // Ask the resolver whether the module is external (e.g. a
-            // Node builtin or a bare import in the ssr environment) before
-            // loading it: this.load() on an external module flips it from
-            // external to non-external.
-            const r = await this.resolve(id, undefined, { skipSelf: true })
-            if (r?.external === true) return {}
-            info = await this.load({ id, resolveDependencies: true })
+      // In the client environment, load all server-side codes before
+      // loading any client-side code: loading them triggers the post
+      // transform that erases server-side code. (In the ssr environment
+      // the staticImports traversal is deferred to generateBundle, where
+      // every module has been parsed; doing it here races Rolldown's
+      // parallel parsing and can miss modules, which then drops their
+      // client modules — e.g. stylesheets — from the generated head.)
+      if (site.isClient()) {
+        await traverseGraph({
+          nodes: [id],
+          nodeInfo: async id => {
+            // Always load through this.load(): in Vite 8 / Rolldown,
+            // moduleParsed fires while dependencies are still being
+            // resolved in parallel, so getModuleInfo() can return a
+            // module whose importedIds are incomplete, which would
+            // prune the traversal. this.load() resolves dependencies
+            // first. The exception is Root0, whose hook is running:
+            // calling this.load() for it deadlocks.
+            let info = this.getModuleInfo(id)
+            if (id !== Root0) {
+              // Ask the resolver whether the module is external (e.g. a
+              // Node builtin or a bare import in the ssr environment)
+              // before loading it: this.load() on an external module
+              // flips it from external to non-external.
+              const r = await this.resolve(id, undefined, { skipSelf: true })
+              if (r?.external === true) return {}
+              info = await this.load({ id, resolveDependencies: true })
+            }
+            if (info == null) return {}
+            const next = info.importedIds
+            const entries = info.dynamicallyImportedIds
+            return clientNodeInfo({ next, entries }, id, site)
           }
-          const next = info.importedIds
-          const entries = info.dynamicallyImportedIds
-          return clientNodeInfo({ next, entries }, id, site)
-        }
-      })
-      site.debug.build?.('loaded %d server-side modules', staticImports.size)
+        })
+      }
       const emitChunk = (id: string): string =>
         this.emitFile({ type: 'chunk', id, preserveSignature: 'strict' })
       const rootEmitId = emitChunk(Root) // to avoid empty chunk warning
       if (!site.isClient()) {
         const libEmitId = emitChunk(Lib)
-        const ssr = { rootEmitId, libEmitId, staticImports }
+        const ssr = { rootEmitId, libEmitId }
         stateMap.set(this.environment, { site, ssr })
       } else {
         if (server.result == null) this.error('ssr result not available')
@@ -193,6 +202,21 @@ export const buildPlugin = (
         const rootFileName = fileURL(outDir, this.getFileName(ssr.rootEmitId))
         const libFileName = fileURL(outDir, this.getFileName(ssr.libEmitId))
         const erasure = await generateErasure(this, site)
+        // All modules have been parsed by now, so getModuleInfo is
+        // complete (unlike in moduleParsed, where Rolldown is still
+        // parsing in parallel). Map each module to the client-side
+        // modules it statically imports, for the generated head.
+        const staticImports = await traverseGraph({
+          nodes: [Root0],
+          nodeInfo: id => {
+            const info = this.getModuleInfo(id)
+            if (info == null) return {}
+            const next = info.importedIds
+            const entries = info.dynamicallyImportedIds
+            return clientNodeInfo({ next, entries }, id, site)
+          }
+        })
+        site.debug.build?.('loaded %d server-side modules', staticImports.size)
         ssr.onClose = async function (this: void) {
           ssr.onClose = undefined // for early memory release
           try {
@@ -200,7 +224,7 @@ export const buildPlugin = (
             const lib = (await import(libFileName)) as LibModule
             const context = { moduleName: ModuleName.root, module: root }
             const files = await run(Object.freeze(context), lib, site)
-            const pages = new Map(await emitPages(ssr.staticImports, files))
+            const pages = new Map(await emitPages(staticImports, files))
             server.result = { pages, data: lib.data, erasure }
           } catch (e) {
             if (e instanceof Error) throw e
