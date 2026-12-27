@@ -97,10 +97,15 @@ pnpm --recursive --sequential run build # example/* + template/* Vite builds
   the post transform that erases it, and its stub imports pull in
   the asset-generating children, whose transitive imports (e.g.
   Svelte/Vue style modules) are materialized by
-  `resolveDependencies`. Resolve each erasure module from `Root0`
-  first: that records the server side for its `?renderer`,
-  `?hydrate` and `?client` queries, which the post transform relies
-  on to erase it. Erasure keys need no external check:
+  `resolveDependencies`. Erasure keys are already resolved ids
+  (from the ssr build's `getModuleInfo`), so do not resolve them
+  again. The loader seeds the client `sideMap` with them as
+  server-side in its `buildStart` (the ssr build runs first and
+  populates `server.result`), so the post transform erases them
+  and children pulled in by `resolveDependencies` inherit the
+  server side. Seeding uses the same `recordSide` helper as
+  `resolveId`, including `COPY` wrapping for ids already recorded
+  as client-side. Erasure keys need no external check:
   `generateErasure` only records modules whose `getModuleInfo` is
   non-null, and external modules have no `ModuleInfo`. Head chunks
   are emitted only after this load completes, so client modules

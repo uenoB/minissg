@@ -103,6 +103,7 @@ export interface ServerResult {
 interface LoaderPluginState {
   readonly site: Site
   readonly sideMap: Map<string, Side>
+  seeded: boolean
 }
 
 export const loaderPlugin = (
@@ -113,9 +114,17 @@ export const loaderPlugin = (
   const getState = (env: Environment): LoaderPluginState => {
     let state = stateMap.get(env)
     if (state != null) return state
-    state = { site: new Site(env), sideMap: new Map() }
+    state = { site: new Site(env), sideMap: new Map(), seeded: false }
     stateMap.set(env, state)
     return state
+  }
+  const recordSide = (env: Environment, id: string, side: Side): string => {
+    const { site, sideMap } = getState(env)
+    const curr = site.isAsset(id) ? 'client' : side
+    const prev = sideMap.get(id)
+    const loadId = prev != null && prev !== curr ? COPY.add(id) : id
+    sideMap.set(loadId, curr)
+    return loadId
   }
 
   const pre: Plugin = {
@@ -123,6 +132,24 @@ export const loaderPlugin = (
     enforce: 'pre',
     applyToEnvironment: env => env.name === 'ssr' || env.name === 'client',
     sharedDuringBuild: true,
+
+    buildStart() {
+      // All erasure keys are server-side module ids, so the client
+      // sideMap can be seeded from them directly instead of
+      // communicating with the build plugin. The post transform
+      // only erases modules recorded as server-side, and a loaded
+      // module's children inherit its side, so this must happen
+      // before any module is resolved. The ssr build runs first
+      // and populates server.result before the client build starts.
+      const state = getState(this.environment)
+      if (state.seeded || !state.site.isClient() || server.result == null) {
+        return
+      }
+      state.seeded = true
+      for (const id of server.result.erasure.keys()) {
+        recordSide(this.environment, id, 'server')
+      }
+    },
 
     resolveId: {
       order: 'pre',
@@ -169,11 +196,7 @@ export const loaderPlugin = (
             r = { ...r, id: '\0' + r.id }
           }
         }
-        const curr = site.isAsset(r.id) ? 'client' : side
-        const prev = sideMap.get(r.id)
-        if (prev != null && prev !== curr) r = { ...r, id: COPY.add(r.id) }
-        sideMap.set(r.id, curr)
-        return r
+        return { ...r, id: recordSide(this.environment, r.id, side) }
       }
     },
 

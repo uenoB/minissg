@@ -154,14 +154,15 @@ export const buildPlugin = (
       await Promise.all(
         Array.from(server.result.erasure.keys(), async id => {
           if (id === Root0) return
-          // Resolve from Root0 first: this records the server side for
-          // the module (its ?renderer, ?hydrate and ?client queries are
-          // resolved as server-side), which the post transform relies
-          // on to erase it. No external check is needed: erasure keys
+          // Erasure keys are already resolved ids (from the ssr
+          // build's getModuleInfo), so do not resolve them again.
+          // The loader seeds the client sideMap with them in
+          // buildStart, so the post transform erases them and the
+          // children pulled in by resolveDependencies inherit the
+          // server side. No external check is needed: erasure keys
           // are non-external by construction, since generateErasure
-          // only records modules whose getModuleInfo is non-null, and
-          // external modules have no ModuleInfo.
-          await this.resolve(id, Root0, { skipSelf: true })
+          // only records modules whose getModuleInfo is non-null,
+          // and external modules have no ModuleInfo.
           await this.load({ id, resolveDependencies: true })
         })
       )
