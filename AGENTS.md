@@ -11,6 +11,9 @@ There is no pinned `packageManager` or root `engines` field.
   `packages/vite-plugin-minissg/src/index.ts`), `@minissg/async`,
   `@minissg/page`, and `@minissg/render-{preact,react,solid,svelte,vue}`.
   No scripts in their `package.json`; all tooling runs from the root.
+  `@minissg/render-solid` supports Solid 2 only (`solid-js` ^2 and
+  `@solidjs/web` ^2; Solid 1 is not supported), and `template/solid`
+  uses `@solidjs/vite-plugin`.
 - `example/*` — non-trivial examples using Minissg.
 - `template/*` — skeleton for starting a Minissg project with a specific
   component framework: preact, react, solid, svelte, vue (plus `mdx` and
@@ -55,6 +58,10 @@ pnpm --recursive --sequential run build # example/* + template/* Vite builds
   `testTimeout` or add retries to mask it.
 - Vitest aliases only `@minissg/*` to `packages/*/src`. Cross-package
   imports go through relative paths (see Shared source).
+- Renderers can be faked framework-free in integration tests:
+  components as plain functions returning HTML strings, with
+  `render.server` calling the component and `hydrate.server` /
+  `hydrate.client` wrapping it (see `hydrate.test.ts`).
 
 ## Build / shared source
 
@@ -76,13 +83,31 @@ pnpm --recursive --sequential run build # example/* + template/* Vite builds
 
 ## Build plugin internals (`packages/vite-plugin-minissg/src/build.ts`)
 
-- `moduleParsed` walks the module graph with `traverseGraph` and must
-  never call `this.load()` for the module whose hook is running
-  (`Root0`): that deadlocks in Rolldown. Use `this.getModuleInfo()`
-  for already-parsed modules. For unparsed modules, check
-  `this.resolve(id).external` first — `this.load()` on an external
-  flips it from external to non-external. Rolldown's `ModuleInfo`
-  has no `external` field, so do not reintroduce `meta` stamping for it.
+- Vite 8 / Rolldown loads modules in parallel, so `moduleParsed`
+  fires while dependencies are still being resolved:
+  `this.getModuleInfo()` can return a module whose `importedIds`
+  are incomplete, and `this.load()` for the module whose hook is
+  running (`Root0`) deadlocks. Compute the ssr `staticImports`
+  traversal in `generateBundle`, where every module has been parsed.
+  Rolldown's `ModuleInfo` has no `external` field, so do not
+  reintroduce `meta` stamping for it.
+- In the client environment, `moduleParsed` loads only the modules
+  in `server.result.erasure` (via `this.load({resolveDependencies:
+  true})`), not the full server graph. Loading a module triggers
+  the post transform that erases it, and its stub imports pull in
+  the asset-generating children, whose transitive imports (e.g.
+  Svelte/Vue style modules) are materialized by
+  `resolveDependencies`. Resolve each erasure module from `Root0`
+  first: that records the server side for its `?renderer`,
+  `?hydrate` and `?client` queries, which the post transform relies
+  on to erase it. Erasure keys need no external check:
+  `generateErasure` only records modules whose `getModuleInfo` is
+  non-null, and external modules have no `ModuleInfo`. Head chunks
+  are emitted only after this load completes, so client modules
+  cannot race ahead of the server modules and flip their `sideMap`
+  order. Chunk emission (`this.emitFile({type: 'chunk'})`) is only
+  allowed in `buildStart`/`resolveId`/`load`/`transform`/
+  `moduleParsed` hooks, not in `buildEnd` or `generateBundle`.
 - The `config` hook deliberately puts the `client` environment last:
   the ssr build runs first and its `closeBundle` populates the shared
   `server.result`, which client `moduleParsed` / `generateBundle`
@@ -91,6 +116,16 @@ pnpm --recursive --sequential run build # example/* + template/* Vite builds
 - Client `moduleParsed` emits Head chunks with an explicit `name`
   derived from the output filename; without it, Rolldown names chunks
   after the virtual module id instead.
+- Erasure stubs (the `post` transform in `loader.ts`) must retain a
+  default export: import each asset-generating module by namespace
+  and re-export it as the default. Vite's CSS plugin only emits a
+  scoped style module (Svelte `?svelte&type=style`, Vue
+  `?vue&type=style`) when its parent module was rendered with a
+  default export (`cssScopeTo`); a bare import lets Rolldown
+  tree-shake the default away and silently drops the styles. The
+  post `generateBundle` hook deletes only chunks with no client-side
+  modules (ignoring `\0rolldown/runtime.js`, which has no `sideMap`
+  entry).
 - The ssr environment defaults to `reportCompressedSize: false` and
   `codeSplitting: false`: ssr output is only imported once to run the
   pages and is then wiped by the client build, so gzip sizes are noise
