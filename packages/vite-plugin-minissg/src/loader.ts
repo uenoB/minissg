@@ -1,6 +1,6 @@
 import type { Environment, Plugin, Rolldown } from 'vite'
 import { init, parse } from 'es-module-lexer'
-import MagicString from 'magic-string'
+import { MagicString } from 'magic-string'
 import { script, link } from './html'
 import type { ResolvedOptions } from './options'
 import { Site } from './site'

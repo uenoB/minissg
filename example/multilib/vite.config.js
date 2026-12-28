@@ -10,7 +10,7 @@ import minissgReact from '@minissg/render-react'
 import minissgSolid from '@minissg/render-solid'
 import minissgSvelte from '@minissg/render-svelte'
 import minissgVue from '@minissg/render-vue'
-import MagicString from 'magic-string'
+import { MagicString } from 'magic-string'
 
 export default defineConfig({
   environments: {
