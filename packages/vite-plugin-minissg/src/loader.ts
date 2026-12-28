@@ -116,37 +116,27 @@ export const loaderPlugin = (
     if (site == null) siteMap.set(env, (site = new Site(env)))
     return site
   }
-  // The side of an importer in the client build, read from its id:
-  // COPY-wrapped ids are the client-side copy of a server module,
-  // base ids in serverSideIds are server-side, and all other ids are
-  // client-side. Returns undefined in the ssr build, where the
-  // caller falls back to the default (server).
-  const sideOf = (
-    site: Site,
-    importer: string | undefined
-  ): Side | undefined => {
-    if (importer == null || !site.isClient() || server.result == null) {
+  // The side of an id in the client build: COPY-wrapped ids are the
+  // client-side copy of a server module, base ids in serverSideIds
+  // are server-side, and all other ids are client-side. Returns
+  // undefined in the ssr build, where the caller falls back to the
+  // default (server).
+  const sideOf = (site: Site, id: string | undefined): Side | undefined => {
+    if (id == null || !site.isClient() || server.result == null) {
       return undefined
     }
-    if (COPY.test(importer)) return 'client'
-    return server.result.serverSideIds.has(importer) ? 'server' : 'client'
+    if (COPY.test(id)) return 'client'
+    return server.result.serverSideIds.has(id) ? 'server' : 'client'
   }
-  // The id to use for a module resolved as `side`. Assets are
-  // always client-side. A server id resolved as client gets the
-  // COPY variant, so the server and client connected components
-  // never share a module instance. The result depends only on
-  // (id, side, serverSideIds), never on resolution order.
-  const variantOf = (site: Site, id: string, side: Side): string => {
-    if (
-      site.isClient() &&
-      server.result != null &&
-      server.result.serverSideIds.has(id) &&
-      (site.isAsset(id) || side === 'client')
-    ) {
-      return COPY.add(id)
-    }
-    return id
-  }
+  // The id to use for a module resolved as `side`: a server-side
+  // id resolved as client gets the COPY variant, so the server and
+  // client connected components never share a module instance.
+  // `side` is already determined by the caller (always 'server' in
+  // the ssr build), so no environment or result check is needed
+  // here. The result depends only on (id, side, serverSideIds),
+  // never on resolution order.
+  const variantOf = (site: Site, id: string, side: Side): string =>
+    side === 'client' && sideOf(site, id) === 'server' ? COPY.add(id) : id
 
   const pre: Plugin = {
     name: 'minissg:loader',
@@ -329,14 +319,11 @@ export const loaderPlugin = (
         if (!pluginOptions.clean || !site.isClient() || server.result == null) {
           return
         }
-        const { serverSideIds } = server.result
-        // A module is client-side if it is a COPY variant or not in
-        // serverSideIds. Modules with no ModuleInfo (e.g.
-        // \0rolldown/runtime.js) count as server-side. Delete chunks
-        // with no client-side modules.
+        // A module is client-side if sideOf says so. Modules with
+        // no ModuleInfo (e.g. \0rolldown/runtime.js) count as
+        // server-side. Delete chunks with no client-side modules.
         const isClientModule = (id: string): boolean =>
-          this.getModuleInfo(id) != null &&
-          (COPY.test(id) || !serverSideIds.has(id))
+          this.getModuleInfo(id) != null && sideOf(site, id) === 'client'
         for (const [chunkName, chunk] of Object.entries(bundle)) {
           if (chunk.type !== 'chunk') continue
           if (chunk.moduleIds.every(id => !isClientModule(id))) {
