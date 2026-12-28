@@ -97,33 +97,50 @@ export interface ServerResult {
     readonly pages: ReadonlyMap<string, ServerPage>
     readonly data: ReadonlyMap<string, JsonObj>
     readonly erasure: ReadonlyMap<string, readonly string[]>
+    // Every non-asset module id loaded in the ssr build. The side
+    // of a module in the client build is a pure function of its id
+    // and this set: a base id in the set is server-side, its
+    // COPY-wrapped variant is the client-side copy, and any other
+    // id is client-side. No mutable per-resolution state is kept.
+    readonly serverIds: ReadonlySet<string>
   }
-}
-
-interface LoaderPluginState {
-  readonly site: Site
-  readonly sideMap: Map<string, Side>
 }
 
 export const loaderPlugin = (
   pluginOptions: ResolvedOptions,
   server: ServerResult
 ): { pre: Plugin; post: Plugin } => {
-  const stateMap = new WeakMap<Environment, LoaderPluginState>()
-  const getState = (env: Environment): LoaderPluginState => {
-    let state = stateMap.get(env)
-    if (state != null) return state
-    state = { site: new Site(env), sideMap: new Map() }
-    stateMap.set(env, state)
-    return state
+  const getSite = (env: Environment): Site => new Site(env)
+  // The side of an importer in the client build, read from its id:
+  // COPY-wrapped ids are the client-side copy of a server module,
+  // base ids in serverIds are server-side, and all other ids are
+  // client-side. Returns undefined in the ssr build, where the
+  // caller falls back to the default (server).
+  const sideOf = (
+    site: Site,
+    importer: string | undefined
+  ): Side | undefined => {
+    if (importer == null || !site.isClient() || server.result == null) {
+      return undefined
+    }
+    if (COPY.test(importer)) return 'client'
+    return server.result.serverIds.has(importer) ? 'server' : 'client'
   }
-  const recordSide = (env: Environment, id: string, side: Side): string => {
-    const { site, sideMap } = getState(env)
-    const curr = site.isAsset(id) ? 'client' : side
-    const prev = sideMap.get(id)
-    const loadId = prev != null && prev !== curr ? COPY.add(id) : id
-    sideMap.set(loadId, curr)
-    return loadId
+  // The id to use for a module resolved as `side`. Assets are
+  // always client-side. A server id resolved as client gets the
+  // COPY variant, so the server and client connected components
+  // never share a module instance. The result depends only on
+  // (id, side, serverIds), never on resolution order.
+  const variantOf = (site: Site, id: string, side: Side): string => {
+    if (
+      site.isClient() &&
+      server.result != null &&
+      server.result.serverIds.has(id) &&
+      (site.isAsset(id) || side === 'client')
+    ) {
+      return COPY.add(id)
+    }
+    return id
   }
 
   const pre: Plugin = {
@@ -132,30 +149,13 @@ export const loaderPlugin = (
     applyToEnvironment: env => env.name === 'ssr' || env.name === 'client',
     sharedDuringBuild: true,
 
-    buildStart() {
-      // All erasure keys are server-side module ids, so the client
-      // sideMap can be seeded from them directly instead of
-      // communicating with the build plugin. The post transform
-      // only erases modules recorded as server-side, and a loaded
-      // module's children inherit its side, so this must happen
-      // before any module is resolved. The ssr build runs first
-      // and populates server.result before the client build starts.
-      const { site } = getState(this.environment)
-      if (!site.isClient() || server.result == null) return
-      // Re-seeding is harmless: a key's base id stays recorded as
-      // server-side (client resolutions COPY-wrap instead), so
-      // recordSide re-sets the same value.
-      for (const id of server.result.erasure.keys()) {
-        recordSide(this.environment, id, 'server')
-      }
-    },
-
     resolveId: {
       order: 'pre',
       async handler(id, importer, options) {
-        const { site, sideMap } = getState(this.environment)
-        const from = importer == null ? undefined : sideMap.get(importer)
-        const side = coerceSide(from ?? (id === Root || !site.isClient()))
+        const site = getSite(this.environment)
+        const side = coerceSide(
+          sideOf(site, importer) ?? (id === Root || !site.isClient())
+        )
         let v = getVirtual(id)
         const resolveQuery = <R extends { id: string }>(r: R): R => {
           let q
@@ -195,14 +195,14 @@ export const loaderPlugin = (
             r = { ...r, id: '\0' + r.id }
           }
         }
-        return { ...r, id: recordSide(this.environment, r.id, side) }
+        return { ...r, id: variantOf(site, r.id, side) }
       }
     },
 
     load: {
       order: 'pre',
       async handler(id) {
-        const { site } = getState(this.environment)
+        const site = getSite(this.environment)
         const v = getVirtual(site.canonical(id))
         if (v != null) site.debug.loader?.('load virtual module %o', v)
         if (isVirtual(v, 'Root', 0)) {
@@ -276,9 +276,10 @@ export const loaderPlugin = (
 
     // transform must be done after others but before vite:import-analysis.
     async transform(code, id) {
-      const { site, sideMap } = getState(this.environment)
-      if (sideMap.get(id) !== 'server') return
+      const site = getSite(this.environment)
       if (site.isClient()) {
+        // Erasure keys are base (server) ids: COPY variants of them
+        // are the client-side copies and are not in the map.
         if (server.result == null) this.error('ssr result not available')
         const imports = server.result.erasure.get(id)
         if (imports == null) return
@@ -299,6 +300,7 @@ export const loaderPlugin = (
         )
         return { code: code.join('\n'), map: { mappings: '' } }
       } else {
+        if (site.isAsset(id)) return
         await init
         const addId = freshId(code)
         const ms = new MagicString(code)
@@ -318,14 +320,21 @@ export const loaderPlugin = (
     generateBundle: {
       order: 'post',
       handler(_, bundle) {
-        const { site, sideMap } = getState(this.environment)
-        if (!pluginOptions.clean || !site.isClient()) return
+        const site = getSite(this.environment)
+        if (!pluginOptions.clean || !site.isClient() || server.result == null) {
+          return
+        }
+        const { serverIds } = server.result
+        // A module is client-side if it is a COPY variant or not in
+        // serverIds. Modules with no ModuleInfo (e.g.
+        // \0rolldown/runtime.js) count as server-side. Delete chunks
+        // with no client-side modules.
+        const isClientModule = (id: string): boolean =>
+          this.getModuleInfo(id) != null &&
+          (COPY.test(id) || !serverIds.has(id))
         for (const [chunkName, chunk] of Object.entries(bundle)) {
           if (chunk.type !== 'chunk') continue
-          // Delete chunks containing only server-side modules (and
-          // Rolldown-internal ones such as \0rolldown/runtime.js,
-          // which have no sideMap entry).
-          if (chunk.moduleIds.every(i => sideMap.get(i) !== 'client')) {
+          if (chunk.moduleIds.every(id => !isClientModule(id))) {
             // eslint-disable-next-line @typescript-eslint/no-dynamic-delete
             delete bundle[chunkName]
             const { sourcemapFileName } = chunk

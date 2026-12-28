@@ -147,8 +147,9 @@ export const buildPlugin = (
       // loading a module triggers the post transform that erases it,
       // and its stub imports pull in the asset-generating children,
       // whose transitive imports (e.g. Svelte/Vue style modules) are
-      // materialized by resolveDependencies. This establishes the
-      // server-first sideMap order before any client module loads.
+      // materialized by resolveDependencies. The side of every
+      // module is static (from server.result.serverIds), so the
+      // order of these loads does not affect it.
       // Calling this.load() for Root0 itself would deadlock, since its
       // hook is running.
       await Promise.all(
@@ -156,10 +157,9 @@ export const buildPlugin = (
           if (id === Root0) return
           // Erasure keys are already resolved ids (from the ssr
           // build's getModuleInfo), so do not resolve them again.
-          // The loader seeds the client sideMap with them in
-          // buildStart, so the post transform erases them and the
-          // children pulled in by resolveDependencies inherit the
-          // server side. No external check is needed: erasure keys
+          // The post transform erases them (they are base ids in
+          // server.result.serverIds). No external check is needed:
+          // erasure keys
           // are non-external by construction, since generateErasure
           // only records modules whose getModuleInfo is non-null,
           // and external modules have no ModuleInfo.
@@ -194,7 +194,17 @@ export const buildPlugin = (
         const erasure = await generateErasure(this, site)
         // All modules have been parsed by now, so getModuleInfo is
         // complete (unlike in moduleParsed, where Rolldown is still
-        // parsing in parallel). Map each module to the client-side
+        // parsing in parallel). The set of non-asset modules loaded
+        // here is the static server-side set for the client build:
+        // a base id in it is server-side, its COPY variant is the
+        // client-side copy, and any other id is client-side.
+        const serverIds = new Set<string>()
+        for (const id of this.getModuleIds()) {
+          if (this.getModuleInfo(id) != null && !site.isAsset(id)) {
+            serverIds.add(id)
+          }
+        }
+        // Map each module to the client-side
         // modules it statically imports, for the generated head.
         const staticImports = await traverseGraph({
           nodes: [Root0],
@@ -215,7 +225,7 @@ export const buildPlugin = (
             const context = { moduleName: ModuleName.root, module: root }
             const files = await run(Object.freeze(context), lib, site)
             const pages = new Map(await emitPages(staticImports, files))
-            server.result = { pages, data: lib.data, erasure }
+            server.result = { pages, data: lib.data, erasure, serverIds }
           } catch (e) {
             if (e instanceof Error) throw e
             const msg = format('uncaught thrown value: %o', e)

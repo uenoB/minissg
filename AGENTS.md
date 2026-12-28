@@ -99,18 +99,11 @@ pnpm --recursive --sequential run build # example/* + template/* Vite builds
   Svelte/Vue style modules) are materialized by
   `resolveDependencies`. Erasure keys are already resolved ids
   (from the ssr build's `getModuleInfo`), so do not resolve them
-  again. The loader seeds the client `sideMap` with them as
-  server-side in its `buildStart` (the ssr build runs first and
-  populates `server.result`), so the post transform erases them
-  and children pulled in by `resolveDependencies` inherit the
-  server side. Seeding uses the same `recordSide` helper as
-  `resolveId`, including `COPY` wrapping for ids already recorded
-  as client-side. Erasure keys need no external check:
+  again. Erasure keys need no external check:
   `generateErasure` only records modules whose `getModuleInfo` is
   non-null, and external modules have no `ModuleInfo`. Head chunks
-  are emitted only after this load completes, so client modules
-  cannot race ahead of the server modules and flip their `sideMap`
-  order. Chunk emission (`this.emitFile({type: 'chunk'})`) is only
+  are emitted only after this load completes. Chunk emission
+  (`this.emitFile({type: 'chunk'})`) is only
   allowed in `buildStart`/`resolveId`/`load`/`transform`/
   `moduleParsed` hooks, not in `buildEnd` or `generateBundle`.
 - The `config` hook deliberately puts the `client` environment last:
@@ -121,6 +114,21 @@ pnpm --recursive --sequential run build # example/* + template/* Vite builds
 - Client `moduleParsed` emits Head chunks with an explicit `name`
   derived from the output filename; without it, Rolldown names chunks
   after the virtual module id instead.
+- The side of a module is static, not traced: the ssr `generateBundle`
+  records `server.result.serverIds`, every non-asset module id loaded
+  in the ssr build. In the client build a base id in `serverIds` is
+  server-side, its `?MINISSG-COPY` variant is the client-side copy,
+  and any other id is client-side; `resolveId` picks the variant from
+  (id, side, `serverIds`) alone, so resolution is idempotent and
+  order-independent. This assumes the client build resolves
+  server-side modules to the same ids as the ssr build; an id
+  resolved differently per environment (e.g. package conditions)
+  is treated as client-side. The post transform erases base ids in
+  `erasure` and skips assets in the ssr build; the post
+  `generateBundle` deletes chunks with no client-side module
+  (COPY variants and non-`serverIds` modules count as client-side,
+  modules with no `ModuleInfo` such as `\0rolldown/runtime.js`
+  do not).
 - Erasure stubs (the `post` transform in `loader.ts`) must retain a
   default export: import each asset-generating module by namespace
   and re-export it as the default. Vite's CSS plugin only emits a
@@ -129,8 +137,7 @@ pnpm --recursive --sequential run build # example/* + template/* Vite builds
   default export (`cssScopeTo`); a bare import lets Rolldown
   tree-shake the default away and silently drops the styles. The
   post `generateBundle` hook deletes only chunks with no client-side
-  modules (ignoring `\0rolldown/runtime.js`, which has no `sideMap`
-  entry).
+  modules (see the static side bullet above).
 - The ssr environment defaults to `reportCompressedSize: false` and
   `codeSplitting: false`: ssr output is only imported once to run the
   pages and is then wiped by the client build, so gzip sizes are noise
