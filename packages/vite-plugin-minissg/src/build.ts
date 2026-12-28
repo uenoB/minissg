@@ -200,9 +200,7 @@ export const buildPlugin = (
         // client-side copy, and any other id is client-side.
         const serverSideIds = new Set<string>()
         for (const id of this.getModuleIds()) {
-          if (this.getModuleInfo(id) != null && !site.isAsset(id)) {
-            serverSideIds.add(id)
-          }
+          if (!site.isAsset(id)) serverSideIds.add(id)
         }
         // Map each module to the client-side
         // modules it statically imports, for the generated head.

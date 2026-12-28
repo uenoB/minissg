@@ -184,9 +184,11 @@ not stated there.
   derived from the output filename; without it, Rolldown names chunks
   after the virtual module id instead.
 - The side of a module is static, not traced: the ssr `generateBundle`
-  records `server.result.serverSideIds`, every non-asset module id loaded
-  in the ssr build, computed from `this.getModuleIds()` (non-null
-  `ModuleInfo`, non-asset) — not from `staticImports` keys:
+  records `server.result.serverSideIds`, every non-asset module id
+  loaded in the ssr build, computed from `this.getModuleIds()` (no
+  `getModuleInfo` check: at `generateBundle` every id it returns has
+  a `ModuleInfo`, unlike `chunk.moduleIds` in the client
+  `isClientModule` check) — not from `staticImports` keys:
   `clientNodeInfo` prunes `Hydrate`/`Client` subtrees, so component
   code loaded via `Exact()` inside `Hydrate(server)` (e.g. `Counter.js`)
   is not a `staticImports` key, and plugin-injected modules such as
