@@ -85,28 +85,21 @@ pnpm --recursive --sequential run build # example/* + template/* Vite builds
 
 These are the paper's design decisions that are not evident from the
 code alone; several have evolved since the paper, so the current
-mechanism is noted where it differs.
+mechanism is noted where it differs. User-facing semantics — the
+module tree, static routing, `Context`, query imports, and the
+two-run pipeline — are documented in
+`packages/vite-plugin-minissg/README.md` (sections "Module Tree",
+"Static Routing", "Contextual Information of Modules", "Renderers" /
+"Client-side Code" / "Partial Hydration", and "Vite Runs Twice");
+this section records only implementation mechanisms and invariants
+not stated there.
 
-- The site is a module tree, not a file layout. Top-level input
-  modules export `main`, returning nested plain objects keyed by
-  output URL: `{ main }` nodes are lazy subtrees and `{ default }`
-  leaves are content (string / `BlobPart`). Modules and plain objects
-  have the same shape, so a tree need not mirror the directory layout:
-  `import.meta.glob` results are mapped into trees in ordinary JS
-  (see `template/mdx`). There is deliberately no file-based routing
-  convention — routing is user code. `ModuleName` normalizes keys
-  (trailing `/` → `index.html`, trailing `/index.html` stripped,
-  absolute / scheme / `..` segments rejected). `run()` walks the tree
-  with `mapReduce`, forking a child context per entry; leaf
-  evaluation is deferred (lazy thenables) until a page is emitted
-  or served.
-- `main` receives a `Context` (`moduleName`, `path`, `parent` chain,
-  `loaded`, `request`). A URL is only determined once the whole
-  root-to-leaf path is fixed, so pagination and sibling links must
-  use the context; a `main` needing no context takes no arguments.
-  The dev server passes `request.requestName` and `run()` prunes
-  subtrees whose `moduleName` is not `isIn` it, so a request loads
-  only the matching path.
+- Module-tree walk: `run()` walks the tree with `mapReduce`,
+  forking a child context per entry; leaf evaluation is deferred
+  (lazy thenables) until a page is emitted or served.
+- Dev-server pruning: the dev server passes `request.requestName`
+  and `run()` prunes subtrees whose `moduleName` is not `isIn` it,
+  so a request loads only the matching path.
 - Per-path import attribution. Vite treats data imports as top-level
   side effects statically evaluated at build time, assuming one HTML
   file; Minissg generates many files from one program, so which
@@ -121,32 +114,24 @@ mechanism is noted where it differs.
   every evaluation of the expression, unlike module evaluation,
   which happens once. `emitPages` expands each recorded id through
   `staticImports`.
-- Two-run pipeline, and why the client build loads server modules.
-  The ssr `generateBundle` only computes `erasure` / `staticImports`
-  / `serverSideIds`; execution is deferred to `closeBundle` (post),
-  which imports the built `Root` / `Lib` chunks, runs `run()`, and
-  fills `server.result`. The client build then emits `Head` chunks
-  and injects them into the generated HTML. Loading server modules
-  in the client build exists because framework plugins (Svelte/Vue)
-  generate virtual style files as a side effect of *parsing* the
-  parent component: the ssr HTML references e.g. `Hi.svelte.css`,
-  but if the client build never loads `Hi.svelte`, the virtual file
-  is never created and the build fails. Erasure keeps only the
-  imports (namespace re-export chain) so the asset graph
-  materializes while the code is dropped. `generateErasure`
-  traverses from `Root0` over imported and dynamic ids and records
-  a module when it can reach an asset (not itself an asset, with a
-  `ModuleInfo`); the recorded value is its direct imports that can
-  also reach an asset.
-- Query imports are the only language extensions. `?render` is a
-  virtual module whose `default` is the serialized component
-  (`Render` → `Renderer`, matched by the `render` `FilterMap`);
-  `?hydrate` uses the same mechanism for partial hydration. `?client`
-  registers a `JsonObj` in the `Lib` `data` map keyed by module id
-  (server side, default `{ id: scriptId }`) and the client side
-  exports the entry baked into `server.result.data`. Do not invent
-  new builtin link helpers for these; express them via queries and
-  plain JS.
+- Two-run implementation: the ssr `generateBundle` only computes
+  `erasure` / `staticImports` / `serverSideIds`; execution is
+  deferred to `closeBundle` (post), which imports the built `Root` /
+  `Lib` chunks, runs `run()`, and fills `server.result`. Loading
+  server modules in the client build exists because framework
+  plugins (Svelte/Vue) generate virtual style files as a side effect
+  of *parsing* the parent component, so the client build must load
+  the parent to materialize them (see the README's "Vite Runs
+  Twice"). `generateErasure` traverses from `Root0` over imported
+  and dynamic ids and records a module when it can reach an asset
+  (not itself an asset, with a `ModuleInfo`); the recorded value is
+  its direct imports that can also reach an asset.
+- Query implementation: `Render` → `Renderer` is matched by the
+  `render` `FilterMap` (include/exclude patterns). `?client` data
+  flows through the `Lib` `data` map keyed by module id (server
+  side, default `{ id: scriptId }`); the client side exports the
+  entry baked into `server.result.data` (JSON-serialized by the
+  `js` helper when the client virtual module is generated).
 - `traverseGraph` distinguishes `next` from `entries`: `next` edges
   propagate reachable values, `entries` are visited but do not
   propagate. This is load-bearing: `staticImports` puts
@@ -161,9 +146,9 @@ mechanism is noted where it differs.
   client builds. Do not use counters or random ids for these.
 - Design restraint: Minissg introduces no new language, syntax,
   routing convention, or domain-specific builtins — only tree
-  execution and the query virtual modules above. If a convenience
-  can be written in ordinary JS or as a generic library on top,
-  adding it to Minissg is usually the wrong move.
+  execution and the query virtual modules. If a convenience can be
+  written in ordinary JS or as a generic library on top, adding it
+  to Minissg is usually the wrong move.
 
 ## Build plugin internals (`packages/vite-plugin-minissg/src/build.ts`)
 
