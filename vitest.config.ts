@@ -11,6 +11,7 @@ export default defineConfig({
         find: /^@minissg\/([^/]+)$/,
         replacement: path.join(rootDir, 'packages', '$1', 'src')
       }
-    ]
+    ],
+    exclude: ['**/node_modules/**', '**/.*/**', '**/dist/**']
   }
 })
