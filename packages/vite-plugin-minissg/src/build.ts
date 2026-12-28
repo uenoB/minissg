@@ -167,13 +167,12 @@ export const buildPlugin = (
         })
       )
       for (const outputName of server.result.pages.keys()) {
-        // Name the chunk after the output file (e.g. 'index' for
-        // 'index.html'); Rolldown would otherwise derive the name
-        // from the virtual Head module id.
+        // No explicit `name`: Head(..., 'html') carries the desired
+        // chunk name in its directory segment, so Rolldown derives
+        // it (see Head in loader.ts).
         this.emitFile({
           type: 'chunk',
           id: Head(outputName, 'html'),
-          name: outputName.replace(/\.[^.]*$/, ''),
           preserveSignature: 'strict'
         })
       }

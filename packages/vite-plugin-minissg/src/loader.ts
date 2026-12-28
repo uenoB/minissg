@@ -44,8 +44,20 @@ const isVirtual = <Name extends string, N extends number>(
 export const Root = virtual(['Root'], 'index.js')
 export const Root0 = '\0' + Root
 export const Lib = virtual(['Lib'], 'lib.js')
-export const Head = (outputName: string, ext: 'html' | 'css' | 'js'): string =>
-  virtual(['Head', outputName, ext], virtualName(outputName, `.${ext}`))
+export const Head = (
+  outputName: string,
+  ext: 'html' | 'css' | 'js'
+): string => {
+  const fileName = virtualName(outputName, `.${ext}`)
+  // The .html tail keeps Vite's HTML handling, but Rolldown names a
+  // chunk after the directory segment when the extension is not a
+  // script extension, so put the desired chunk name there.
+  const id =
+    ext === 'html'
+      ? `${fileName.replace(/\.[^.]*$/, '')}/${fileName}`
+      : fileName
+  return virtual(['Head', outputName, ext], id)
+}
 const Client = (side: string, id: string): string =>
   virtual(['Client', side, id], virtualName(id))
 const Doctype = (id: string, arg: string): string =>
