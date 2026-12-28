@@ -8,7 +8,7 @@ import { type Asset as AssetTy, type AssetModule, AssetTree } from './asset'
 import { type Directory, Tree, createDirectory } from './tree'
 import { TreeContext } from './tree_context'
 import { PageBase } from './page_base'
-import { constProp } from './util'
+import { constProp, isAbsURL } from './util'
 import type { MainModule } from './minissg'
 
 // eslint-disable-next-line @typescript-eslint/no-namespace
@@ -258,5 +258,23 @@ export class Page<
   declare readonly type: 'page'
   static {
     constProp(this.prototype, 'type', 'page')
+  }
+
+  anchor(href: Awaitable<string>): Delay<string> {
+    return Delay.resolve(href).wrap(href => {
+      if (isAbsURL(href)) return href
+      const m = /[?#].*$/.exec(href)
+      const base = m != null ? href.slice(0, m.index) : href
+      return this.find(base).wrap(page => {
+        if (page != null) {
+          return page.url.wrap(url => url.pathname + (m?.[0] ?? ''))
+        } else {
+          return this.fileName.wrap(fileName => {
+            console.warn('not found %o from %o', href, fileName)
+            return href
+          })
+        }
+      })
+    })
   }
 }

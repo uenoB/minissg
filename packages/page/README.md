@@ -494,6 +494,10 @@ Searches for all pages having the given stem path.
 
 Searches for all pages having the same stem path as this page.
 
+#### `Page.prototype.anchor(path) => Delay<string>`
+
+Converts a path to URL that can be used in `<a href="...">`.
+
 ## License
 
 MIT
