@@ -181,12 +181,12 @@ not stated there.
   require. Reordering the environments breaks client builds with
   "ssr result not available".
 - Client `moduleParsed` emits Head chunks without an explicit `name`:
-  `Head(..., 'html')` carries the desired chunk name in its directory
-  segment (`stem/stem.html`), which is what Rolldown derives a chunk
-  name from when the extension is not a script extension — the
-  `.html` tail itself is required for Vite's HTML handling (its
-  `build-html` hook keys the asset by `path.relative(root, id)`,
-  hence the `projectRoot + '\0'` prefix in `resolveId`).
+  `virtualName` gives every virtual module a `stem/stem.ext` tail,
+  which is what Rolldown derives a chunk name from when the extension
+  is not a script extension — the `.ext` tail itself is required for
+  Vite's extension-based handling (its `build-html` hook keys the
+  `.html` asset by `path.relative(root, id)`, hence the
+  `projectRoot + '\0'` prefix in `resolveId`).
 - The side of a module is static, not traced: the ssr `generateBundle`
   records `server.result.serverSideIds`, every non-asset module id
   loaded in the ssr build, computed from `this.getModuleIds()` (no

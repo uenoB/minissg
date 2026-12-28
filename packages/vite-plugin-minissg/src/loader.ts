@@ -26,8 +26,15 @@ type Tuple<F, X, N extends number, T extends X[]> = T extends { length: N }
   : Tuple<F, X, N, [X, ...T]>
 type Virtual<F, N extends number> = Tuple<F, string, N, []>
 
-const virtualName = (id: string, ext = '.js'): string =>
-  id.replace(/^.*\/|[.?#].*$/gs, '') + ext
+// `stem/stem.ext`: Rolldown names a chunk after the directory
+// segment when the extension is not a script extension (e.g.
+// `.html`), so put the desired chunk name there; the `.ext` tail
+// itself is what Vite's extension-based handling keys off.
+const virtualName = (id: string, ext = '.js'): string => {
+  const fileName = id.replace(/^.*\/|[.?#].*$/gs, '') + ext
+  const stem = fileName.replace(/\.[^.]*$/, '')
+  return stem === '' ? fileName : `${stem}/${fileName}`
+}
 const VIRTUAL_RE = /^\0?\/?virtual:minissg\/@\/([\w,-]*)\//
 const virtual = (args: string[], id: string = `${args[0]}.js`): string =>
   `virtual:minissg/@/${args.map(encode64).join(',')}${id.replace(/^\/*/, '/')}`
@@ -44,20 +51,8 @@ const isVirtual = <Name extends string, N extends number>(
 export const Root = virtual(['Root'], 'index.js')
 export const Root0 = '\0' + Root
 export const Lib = virtual(['Lib'], 'lib.js')
-export const Head = (
-  outputName: string,
-  ext: 'html' | 'css' | 'js'
-): string => {
-  const fileName = virtualName(outputName, `.${ext}`)
-  // The .html tail keeps Vite's HTML handling, but Rolldown names a
-  // chunk after the directory segment when the extension is not a
-  // script extension, so put the desired chunk name there.
-  const id =
-    ext === 'html'
-      ? `${fileName.replace(/\.[^.]*$/, '')}/${fileName}`
-      : fileName
-  return virtual(['Head', outputName, ext], id)
-}
+export const Head = (outputName: string, ext: 'html' | 'css' | 'js'): string =>
+  virtual(['Head', outputName, ext], virtualName(outputName, `.${ext}`))
 const Client = (side: string, id: string): string =>
   virtual(['Client', side, id], virtualName(id))
 const Doctype = (id: string, arg: string): string =>
