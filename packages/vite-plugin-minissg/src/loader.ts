@@ -110,7 +110,12 @@ export const loaderPlugin = (
   pluginOptions: ResolvedOptions,
   server: ServerResult
 ): { pre: Plugin; post: Plugin } => {
-  const getSite = (env: Environment): Site => new Site(env)
+  const siteMap = new WeakMap<Environment, Site>()
+  const getSite = (env: Environment): Site => {
+    let site = siteMap.get(env)
+    if (site == null) siteMap.set(env, (site = new Site(env)))
+    return site
+  }
   // The side of an importer in the client build, read from its id:
   // COPY-wrapped ids are the client-side copy of a server module,
   // base ids in serverSideIds are server-side, and all other ids are
