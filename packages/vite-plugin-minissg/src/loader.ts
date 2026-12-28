@@ -103,7 +103,6 @@ export interface ServerResult {
 interface LoaderPluginState {
   readonly site: Site
   readonly sideMap: Map<string, Side>
-  seeded: boolean
 }
 
 export const loaderPlugin = (
@@ -114,7 +113,7 @@ export const loaderPlugin = (
   const getState = (env: Environment): LoaderPluginState => {
     let state = stateMap.get(env)
     if (state != null) return state
-    state = { site: new Site(env), sideMap: new Map(), seeded: false }
+    state = { site: new Site(env), sideMap: new Map() }
     stateMap.set(env, state)
     return state
   }
@@ -141,11 +140,11 @@ export const loaderPlugin = (
       // module's children inherit its side, so this must happen
       // before any module is resolved. The ssr build runs first
       // and populates server.result before the client build starts.
-      const state = getState(this.environment)
-      if (state.seeded || !state.site.isClient() || server.result == null) {
-        return
-      }
-      state.seeded = true
+      const { site } = getState(this.environment)
+      if (!site.isClient() || server.result == null) return
+      // Re-seeding is harmless: a key's base id stays recorded as
+      // server-side (client resolutions COPY-wrap instead), so
+      // recordSide re-sets the same value.
       for (const id of server.result.erasure.keys()) {
         recordSide(this.environment, id, 'server')
       }
