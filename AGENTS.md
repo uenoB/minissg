@@ -116,7 +116,13 @@ pnpm --recursive --sequential run build # example/* + template/* Vite builds
   after the virtual module id instead.
 - The side of a module is static, not traced: the ssr `generateBundle`
   records `server.result.serverSideIds`, every non-asset module id loaded
-  in the ssr build. In the client build a base id in `serverSideIds` is
+  in the ssr build, computed from `this.getModuleIds()` (non-null
+  `ModuleInfo`, non-asset) — not from `staticImports` keys:
+  `clientNodeInfo` prunes `Hydrate`/`Client` subtrees, so component
+  code loaded via `Exact()` inside `Hydrate(server)` (e.g. `Counter.js`)
+  is not a `staticImports` key, and plugin-injected modules such as
+  `node:module` are not reachable from `Root0` either. In the client
+  build a base id in `serverSideIds` is
   server-side, its `?MINISSG-COPY` variant is the client-side copy,
   and any other id is client-side; `resolveId` picks the variant from
   (id, side, `serverSideIds`) alone, so resolution is idempotent and
