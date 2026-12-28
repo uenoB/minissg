@@ -102,7 +102,7 @@ export interface ServerResult {
     // and this set: a base id in the set is server-side, its
     // COPY-wrapped variant is the client-side copy, and any other
     // id is client-side. No mutable per-resolution state is kept.
-    readonly serverIds: ReadonlySet<string>
+    readonly serverSideIds: ReadonlySet<string>
   }
 }
 
@@ -113,7 +113,7 @@ export const loaderPlugin = (
   const getSite = (env: Environment): Site => new Site(env)
   // The side of an importer in the client build, read from its id:
   // COPY-wrapped ids are the client-side copy of a server module,
-  // base ids in serverIds are server-side, and all other ids are
+  // base ids in serverSideIds are server-side, and all other ids are
   // client-side. Returns undefined in the ssr build, where the
   // caller falls back to the default (server).
   const sideOf = (
@@ -124,18 +124,18 @@ export const loaderPlugin = (
       return undefined
     }
     if (COPY.test(importer)) return 'client'
-    return server.result.serverIds.has(importer) ? 'server' : 'client'
+    return server.result.serverSideIds.has(importer) ? 'server' : 'client'
   }
   // The id to use for a module resolved as `side`. Assets are
   // always client-side. A server id resolved as client gets the
   // COPY variant, so the server and client connected components
   // never share a module instance. The result depends only on
-  // (id, side, serverIds), never on resolution order.
+  // (id, side, serverSideIds), never on resolution order.
   const variantOf = (site: Site, id: string, side: Side): string => {
     if (
       site.isClient() &&
       server.result != null &&
-      server.result.serverIds.has(id) &&
+      server.result.serverSideIds.has(id) &&
       (site.isAsset(id) || side === 'client')
     ) {
       return COPY.add(id)
@@ -324,14 +324,14 @@ export const loaderPlugin = (
         if (!pluginOptions.clean || !site.isClient() || server.result == null) {
           return
         }
-        const { serverIds } = server.result
+        const { serverSideIds } = server.result
         // A module is client-side if it is a COPY variant or not in
-        // serverIds. Modules with no ModuleInfo (e.g.
+        // serverSideIds. Modules with no ModuleInfo (e.g.
         // \0rolldown/runtime.js) count as server-side. Delete chunks
         // with no client-side modules.
         const isClientModule = (id: string): boolean =>
           this.getModuleInfo(id) != null &&
-          (COPY.test(id) || !serverIds.has(id))
+          (COPY.test(id) || !serverSideIds.has(id))
         for (const [chunkName, chunk] of Object.entries(bundle)) {
           if (chunk.type !== 'chunk') continue
           if (chunk.moduleIds.every(id => !isClientModule(id))) {

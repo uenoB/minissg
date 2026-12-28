@@ -148,7 +148,7 @@ export const buildPlugin = (
       // and its stub imports pull in the asset-generating children,
       // whose transitive imports (e.g. Svelte/Vue style modules) are
       // materialized by resolveDependencies. The side of every
-      // module is static (from server.result.serverIds), so the
+      // module is static (from server.result.serverSideIds), so the
       // order of these loads does not affect it.
       // Calling this.load() for Root0 itself would deadlock, since its
       // hook is running.
@@ -158,7 +158,7 @@ export const buildPlugin = (
           // Erasure keys are already resolved ids (from the ssr
           // build's getModuleInfo), so do not resolve them again.
           // The post transform erases them (they are base ids in
-          // server.result.serverIds). No external check is needed:
+          // server.result.serverSideIds). No external check is needed:
           // erasure keys
           // are non-external by construction, since generateErasure
           // only records modules whose getModuleInfo is non-null,
@@ -198,10 +198,10 @@ export const buildPlugin = (
         // here is the static server-side set for the client build:
         // a base id in it is server-side, its COPY variant is the
         // client-side copy, and any other id is client-side.
-        const serverIds = new Set<string>()
+        const serverSideIds = new Set<string>()
         for (const id of this.getModuleIds()) {
           if (this.getModuleInfo(id) != null && !site.isAsset(id)) {
-            serverIds.add(id)
+            serverSideIds.add(id)
           }
         }
         // Map each module to the client-side
@@ -225,7 +225,7 @@ export const buildPlugin = (
             const context = { moduleName: ModuleName.root, module: root }
             const files = await run(Object.freeze(context), lib, site)
             const pages = new Map(await emitPages(staticImports, files))
-            server.result = { pages, data: lib.data, erasure, serverIds }
+            server.result = { pages, data: lib.data, erasure, serverSideIds }
           } catch (e) {
             if (e instanceof Error) throw e
             const msg = format('uncaught thrown value: %o', e)

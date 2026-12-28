@@ -115,18 +115,18 @@ pnpm --recursive --sequential run build # example/* + template/* Vite builds
   derived from the output filename; without it, Rolldown names chunks
   after the virtual module id instead.
 - The side of a module is static, not traced: the ssr `generateBundle`
-  records `server.result.serverIds`, every non-asset module id loaded
-  in the ssr build. In the client build a base id in `serverIds` is
+  records `server.result.serverSideIds`, every non-asset module id loaded
+  in the ssr build. In the client build a base id in `serverSideIds` is
   server-side, its `?MINISSG-COPY` variant is the client-side copy,
   and any other id is client-side; `resolveId` picks the variant from
-  (id, side, `serverIds`) alone, so resolution is idempotent and
+  (id, side, `serverSideIds`) alone, so resolution is idempotent and
   order-independent. This assumes the client build resolves
   server-side modules to the same ids as the ssr build; an id
   resolved differently per environment (e.g. package conditions)
   is treated as client-side. The post transform erases base ids in
   `erasure` and skips assets in the ssr build; the post
   `generateBundle` deletes chunks with no client-side module
-  (COPY variants and non-`serverIds` modules count as client-side,
+  (COPY variants and non-`serverSideIds` modules count as client-side,
   modules with no `ModuleInfo` such as `\0rolldown/runtime.js`
   do not).
 - Erasure stubs (the `post` transform in `loader.ts`) must retain a
