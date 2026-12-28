@@ -25,12 +25,9 @@ type Tuple<F, X, N extends number, T extends X[]> = T extends { length: N }
   ? [F, ...T, ...X[]]
   : Tuple<F, X, N, [X, ...T]>
 type Virtual<F, N extends number> = Tuple<F, string, N, []>
+type Ext = `.${string}`
 
-// `stem/stem.ext`: Rolldown names a chunk after the directory
-// segment when the extension is not a script extension (e.g.
-// `.html`), so put the desired chunk name there; the `.ext` tail
-// itself is what Vite's extension-based handling keys off.
-const virtualName = (id: string, ext: `.${string}` = '.js'): string => {
+const virtualName = (id: string, ext: Ext = '.js'): string => {
   const fileName = id.replace(/^.*\/|[.?#].*$/gs, '') + ext
   const stem = fileName.replace(/\.[^.]*$/, '')
   return stem === '' ? fileName : `${stem}/${fileName}`
@@ -63,11 +60,7 @@ const Renderer = (side: string, key: number, arg: string): string =>
   virtual(['Renderer', side, String(key), arg])
 const Render = (id: string, arg: string): string =>
   virtual(['Render', id, arg], virtualName(id))
-export const Exact = (
-  id: string,
-  resolve = false,
-  ext: `.${string}` = '.js'
-): string =>
+export const Exact = (id: string, resolve = false, ext: Ext = '.js'): string =>
   virtual(['Exact', id, resolve ? 'resolve' : ''], virtualName(id, ext))
 
 export const clientNodeInfo = <Node>(
@@ -108,11 +101,6 @@ export interface ServerResult {
     readonly pages: ReadonlyMap<string, ServerPage>
     readonly data: ReadonlyMap<string, JsonObj>
     readonly erasure: ReadonlyMap<string, readonly string[]>
-    // Every non-asset module id loaded in the ssr build. The side
-    // of a module in the client build is a pure function of its id
-    // and this set: a base id in the set is server-side, its
-    // COPY-wrapped variant is the client-side copy, and any other
-    // id is client-side. No mutable per-resolution state is kept.
     readonly serverSideIds: ReadonlySet<string>
   }
 }
@@ -127,25 +115,12 @@ export const loaderPlugin = (
     if (site == null) siteMap.set(env, (site = new Site(env)))
     return site
   }
-  // The side of an id in the client build: COPY-wrapped ids are the
-  // client-side copy of a server module, base ids in serverSideIds
-  // are server-side, and all other ids are client-side. Returns
-  // undefined in the ssr build, where the caller falls back to the
-  // default (server).
   const sideOf = (site: Site, id: string | undefined): Side | undefined => {
-    if (id == null || !site.isClient() || server.result == null) {
-      return undefined
-    }
+    if (!site.isClient()) return 'server'
+    if (id == null || server.result == null) return undefined
     if (COPY.test(id)) return 'client'
     return server.result.serverSideIds.has(id) ? 'server' : 'client'
   }
-  // The id to use for a module resolved as `side`: a server-side
-  // id resolved as client gets the COPY variant, so the server and
-  // client connected components never share a module instance.
-  // `side` is already determined by the caller (always 'server' in
-  // the ssr build), so no environment or result check is needed
-  // here. The result depends only on (id, side, serverSideIds),
-  // never on resolution order.
   const variantOf = (site: Site, id: string, side: Side): string =>
     side === 'client' && sideOf(site, id) === 'server' ? COPY.add(id) : id
 
@@ -159,9 +134,7 @@ export const loaderPlugin = (
       order: 'pre',
       async handler(id, importer, options) {
         const site = getSite(this.environment)
-        const side = coerceSide(
-          sideOf(site, importer) ?? (id === Root || !site.isClient())
-        )
+        const side = coerceSide(sideOf(site, importer) ?? id === Root)
         let v = getVirtual(id)
         const resolveQuery = <R extends { id: string }>(r: R): R => {
           let q
@@ -284,26 +257,17 @@ export const loaderPlugin = (
     async transform(code, id) {
       const site = getSite(this.environment)
       if (site.isClient()) {
-        // Erasure keys are base (server) ids: COPY variants of them
-        // are the client-side copies and are not in the map.
         if (server.result == null) this.error('ssr result not available')
         const imports = server.result.erasure.get(id)
         if (imports == null) return
         site.debug.build?.('erase server-side code %o', id)
-        // Import each asset-generating module by namespace and re-export
-        // it as the default, so the default export is retained through
-        // the import chain up to the entry. Vite's CSS plugin only
-        // emits a scoped style module when its parent module was
-        // rendered with a default export (cssScopeTo); a bare import
-        // would let Rolldown tree-shake the default away and drop the
-        // parent's styles.
+        const names = imports.map((_, n) => `__MINISSG__${n}`)
         const code = imports.map(
-          (i, n) => `import * as __minissg_${n} from ${js`${Exact(i)}`}`
+          (i, n) => `import * as ${names[n]} from ${js`${Exact(i)}`}`
         )
         code.push('export const __MINISSG_ERASED__ = true')
-        code.push(
-          `export default [${imports.map((_, n) => `__minissg_${n}`).join(', ')}]`
-        )
+        // let Vite keep parent's styles and emit a scoped style module
+        code.push(`export default [${names.join(', ')}]`)
         return { code: code.join('\n'), map: { mappings: '' } }
       } else {
         if (site.isAsset(id)) return
@@ -330,14 +294,14 @@ export const loaderPlugin = (
         if (!pluginOptions.clean || !site.isClient() || server.result == null) {
           return
         }
-        // A module is client-side if sideOf says so. Modules with
-        // no ModuleInfo (e.g. \0rolldown/runtime.js) count as
-        // server-side. Delete chunks with no client-side modules.
-        const isClientModule = (id: string): boolean =>
-          this.getModuleInfo(id) != null && sideOf(site, id) === 'client'
+        // Modules with no ModuleInfo (e.g. \0rolldown/runtime.js) count as
+        // server-side.
+        const isServerSideModule = (id: string): boolean =>
+          this.getModuleInfo(id) == null || sideOf(site, id) !== 'client'
         for (const [chunkName, chunk] of Object.entries(bundle)) {
           if (chunk.type !== 'chunk') continue
-          if (chunk.moduleIds.every(id => !isClientModule(id))) {
+          // Delete chunks with no client-side modules.
+          if (chunk.moduleIds.every(isServerSideModule)) {
             // eslint-disable-next-line @typescript-eslint/no-dynamic-delete
             delete bundle[chunkName]
             const { sourcemapFileName } = chunk

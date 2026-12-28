@@ -136,45 +136,19 @@ export const buildPlugin = (
       const rootEmitId = emitChunk(Root) // to avoid empty chunk warning
       if (!site.isClient()) {
         const libEmitId = emitChunk(Lib)
-        stateMap.set(this.environment, {
-          site,
-          ssr: { rootEmitId, libEmitId }
-        })
+        stateMap.set(this.environment, { site, ssr: { rootEmitId, libEmitId } })
         return
       }
       if (server.result == null) this.error('ssr result not available')
-      // Load only the erasure modules, not the full server graph:
-      // loading a module triggers the post transform that erases it,
-      // and its stub imports pull in the asset-generating children,
-      // whose transitive imports (e.g. Svelte/Vue style modules) are
-      // materialized by resolveDependencies. The side of every
-      // module is static (from server.result.serverSideIds), so the
-      // order of these loads does not affect it.
-      // Calling this.load() for Root0 itself would deadlock, since its
-      // hook is running.
+      // Load modules in the erasure to generate their child assets.
       await Promise.all(
         Array.from(server.result.erasure.keys(), async id => {
-          if (id === Root0) return
-          // Erasure keys are already resolved ids (from the ssr
-          // build's getModuleInfo), so do not resolve them again.
-          // The post transform erases them (they are base ids in
-          // server.result.serverSideIds). No external check is needed:
-          // erasure keys
-          // are non-external by construction, since generateErasure
-          // only records modules whose getModuleInfo is non-null,
-          // and external modules have no ModuleInfo.
+          if (id === Root0) return // this.load(Root0) would deadlock
           await this.load({ id, resolveDependencies: true })
         })
       )
       for (const outputName of server.result.pages.keys()) {
-        // No explicit `name`: Head(..., 'html') carries the desired
-        // chunk name in its directory segment, so Rolldown derives
-        // it (see Head in loader.ts).
-        this.emitFile({
-          type: 'chunk',
-          id: Head(outputName, 'html'),
-          preserveSignature: 'strict'
-        })
+        emitChunk(Head(outputName, 'html'))
       }
       stateMap.set(this.environment, { site })
     },
@@ -191,18 +165,9 @@ export const buildPlugin = (
         const rootFileName = fileURL(outDir, this.getFileName(ssr.rootEmitId))
         const libFileName = fileURL(outDir, this.getFileName(ssr.libEmitId))
         const erasure = await generateErasure(this, site)
-        // All modules have been parsed by now, so getModuleInfo is
-        // complete (unlike in moduleParsed, where Rolldown is still
-        // parsing in parallel). The set of non-asset modules loaded
-        // here is the static server-side set for the client build:
-        // a base id in it is server-side, its COPY variant is the
-        // client-side copy, and any other id is client-side.
-        const serverSideIds = new Set<string>()
-        for (const id of this.getModuleIds()) {
-          if (!site.isAsset(id)) serverSideIds.add(id)
-        }
-        // Map each module to the client-side
-        // modules it statically imports, for the generated head.
+        const serverSideIds = new Set<string>(
+          Iterator.from(this.getModuleIds()).filter(id => !site.isAsset(id))
+        )
         const staticImports = await traverseGraph({
           nodes: [Root0],
           nodeInfo: id => {
