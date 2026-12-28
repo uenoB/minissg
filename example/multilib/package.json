@@ -17,7 +17,7 @@
     "@vitejs/plugin-react": "^6.4.0",
     "@vitejs/plugin-vue": "^6.1.2",
     "magic-string": "^0.30.21",
-    "preact": "^10.29.8",
+    "preact": "^11.3.0",
     "preact-render-to-string": "^6.8.4",
     "preact-ssr-prepass": "^1.2.2",
     "react": "^19.3.1",
