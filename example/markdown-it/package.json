@@ -7,8 +7,8 @@
     "serve": "vite preview"
   },
   "dependencies": {
+    "giget": "^3.3.2",
     "markdown-it": "^15.2.2",
-    "tiged": "^2.12.8",
     "vite": "^8.4.6",
     "vite-plugin-minissg": "^5.1.1"
   }

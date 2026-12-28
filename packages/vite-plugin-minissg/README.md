@@ -74,10 +74,10 @@ and MDX are available in this repository.
 See [template directory](../../template/) for the full list of templates.
 You can start your project with one of these templates by downloading
 it.
-For example, by using [tiged]:
+For example, by using [giget]:
 
 ```bash
-tiged uenob/minissg/template/preact my_project
+giget gh:uenob/minissg/template/preact my_project
 ```
 
 After that, change directory to the new directory and install all
@@ -1292,7 +1292,7 @@ The association must be specified in one of the following forms:
 MIT
 
 [Minissg]: https://github.com/uenoB/minissg
-[tiged]: https://github.com/tiged/tiged
+[giget]: https://github.com/unjs/giget
 [React]: https://react.dev
 [@mdx-js/rollup]: https://mdxjs.com/packages/rollup/
 [@vitejs/plugin-react]: https://github.com/vitejs/vite-plugin-react

@@ -28,7 +28,7 @@ import Page from "@minissg/page";
 Download a template project.
 
 ```bash
-tiged uenob/minissg/template/page my_project
+giget gh:uenob/minissg/template/page my_project
 ```
 
 Change directory to the new directory and install all dependencies
