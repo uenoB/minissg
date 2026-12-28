@@ -1,29 +1,27 @@
 # vite-plugin-minissg
 
-[Minissg] (pronounce it as "missing" 😄) is a minimum-sized,
-configurable, and zero-JS static site generator, provided as a Vite
-plugin.
+[Minissg] (pronounced "missing" 😄) is a minimum-sized, configurable
+static site generator, provided as a Vite plugin.
 
 Unlike fully-featured frameworks, it aims to bring the bare
 functionality of JS and Vite, including its extensibility and
 performance, into static site generation.
-Minissg is carefully designed just as a Vite plugin, not as a
-framework, so that it does not hide anything in JS and Vite from the
-users.
+Minissg is designed as a Vite plugin, not as a framework, so that it
+does not hide anything in JS and Vite from the users.
 With Minissg, any decision and convention for static site generation
 are up to you; for example, you can write your static webpages with
 any of your favorite technologies including [React], [Preact],
 [Solid], [Svelte], [Vue], [Markdown], [MDX], and even any combination
-of them, in exchange of a little effort to write some JS code and some
+of them, in exchange for a little effort to write some JS code and some
 configurations in `vite.config.js`.
 
-The core part of Minissg consists only about 1,100 lines of code in
+The core part of Minissg consists of about 1,200 lines of code in
 TypeScript (actually, this README has more lines than Minissg).
 This small codebase allows you to easily understand what Minissg does
 and does not.
-Including this point, Minissg aims to be not an opinionated framework,
-but a _transparent atmosphere_, which does not lead you to anything
-but maximum freedom of static site programming.
+Minissg aims to be a transparent layer rather than an opinionated
+framework: it does not steer you toward any particular approach, but
+gives you maximum freedom in static site programming.
 
 * [Migration from Minissg 4 to 5](#migration-from-minissg-4-to-5)
 * [Getting Started](#getting-started)
@@ -49,7 +47,7 @@ but maximum freedom of static site programming.
   * [User-defined Renderers and Hydration](#user-defined-renderers-and-hydration)
   * [Mixing Components of Different Systems](#mixing-components-of-different-systems)
   * [Contextual Information of Modules](#contextual-information-of-modules)
-  * [Manipulating the Effect of Dynamic Imports](#manipulate-the-effect-of-dynamic-imports)
+  * [Manipulating the Effect of Dynamic Imports](#manipulating-the-effect-of-dynamic-imports)
   * [Debugging Server-side Code](#debugging-server-side-code)
 * [Plugin Options](#plugin-options)
 * [Tips and Notes](#tips-and-notes)
@@ -57,7 +55,7 @@ but maximum freedom of static site programming.
 
 ## Migration from Minissg 4 to 5
 
-Minissg 5 is reconstructed on top of Vite 6's environment API.
+Minissg 5 is reconstructed on top of Vite's environment API.
 Because of this, how to write `vite.config.js` has been changed without
 backward compatibility.
 Users of Minissg 4 should take the following into account:
@@ -73,10 +71,10 @@ In addition, the following breaking change has been made:
 
 Template projects using Minissg with Preact, React, Solid, Svelte, Vue,
 and MDX are available in this repository.
-See [template directory](./template/) for the full list of templates.
+See [template directory](../../template/) for the full list of templates.
 You can start your project with one of these templates by downloading
 it.
-For example,  by using [tiged]:
+For example, by using [tiged]:
 
 ```bash
 tiged uenob/minissg/template/preact my_project
@@ -133,31 +131,16 @@ export default `<!DOCTYPE html>
 ```
 
 We are now ready to build a site.
-Run `vite build` by your favorite package manager:
+Run `vite build`:
 
 ```bash
 npx vite build
 ```
 
-Vite runs twice automatically with the following message and generates
-an `index.html` file in `dist` directory:
-
-```
-vite v6.2.2 building SSR bundle for production...
-✓ 3 modules transformed.
-dist/assets/index.html-DzLWOVMS.js  0.19 kB
-dist/index.js                       0.26 kB
-dist/assets/lib-CBp2c9DY.js         0.53 kB
-✓ built in 40ms
-vite v6.2.2 building for production...
-✓ 3 modules transformed.
-dist/index.html  0.13 kB │ gzip: 0.12 kB
-✓ built in 21ms
-```
-
-The content of `dist/index.html` should be something like the
-following, which is exactly same as the string literal written in
-`index.html.js`:
+Vite runs twice automatically (see [Vite Runs Twice](#vite-runs-twice))
+and generates an `index.html` file in the `dist` directory.
+The content of `dist/index.html` should be exactly the same as the
+string literal written in `index.html.js`:
 
 ```html
 <!DOCTYPE html>
@@ -212,7 +195,7 @@ To generate multiple pages, do one of the following:
    })
    ```
 
-2. Define `main` function in `index.html.js` instead of the `default`
+2. Define a `main` function in `index.html.js` instead of the `default`
    export and indicate multiple routes in it.
 
    ```js
@@ -356,13 +339,22 @@ We also refer to the program generated by or given to the first run
 as _server-side code_.
 
 For integrity between the two runs, Minissg loads server-side code
-not only in server-side run but also client-side run.
-Loading server-side code in client-side run is needed to yield assets
-that are referred only from server-side code or are generated by some
-server-side plugins and used in client-side code.
-Assets generated in server-side run are all discarded for integrity.
-Only the files generated by client-side run are left in the
-destination site.
+not only in the server-side run but also in the client-side run.
+Loading server-side code in the client-side run is needed to yield
+assets that are referred to only from server-side code, or that are
+generated by some plugins as a side effect of parsing server-side
+code (for example, Svelte and Vue plugins extract a component's
+`<style>` block into a virtual CSS file when they parse the
+component). Without loading the component in the client-side run,
+that virtual file would never be created, and the generated HTML
+referring to it would fail to build.
+In the client-side run, server-side modules that are loaded for
+asset generation are replaced by stubs that keep only their imports,
+so the asset-generating modules are loaded while their code is
+dropped.
+Assets generated in the server-side run are all discarded; only the
+files generated by the client-side run are left in the destination
+site.
 
 ### Module Tree
 
@@ -406,16 +398,16 @@ Intuitively:
    sources; for example, a module can download something by fetch
    API and pass its response as a Blob to Minissg.
    The `null` or `undefined` content means "not found."
-   If a module have both `main` and `default`, `main` has precedence
+   If a module has both `main` and `default`, `main` has precedence
    and `default` is ignored.
 3. A module may also be an Iterable object that enumerates multiple
-   routing.
+   routes.
    In this case, each item in the Iterable object must be a pair
    (array with two elements) of a string and module, where the string
-   is a relative path that will be joined with the name of currently
-   requested file.
-   See [Static Routing](#static-routing) section below for the details
-   of name concatination.
+   is a relative path that will be joined with the name of the parent
+   module.
+   See the [Static Routing](#static-routing) section below for the
+   details of name concatenation.
 
 Empty modules are simply ignored.
 
@@ -426,7 +418,7 @@ module generated in accordance with Minissg's `input` option.
 The top-level module is constructed depending on the structure of
 `input` by the following rules:
 
-1. If `input` is a single string, the top-level module is a singleton
+1. If `input` is a single string, the top-level module is a one-entry
    mapping from the name of the given file to the module provided by the file.
    For example,
    ```js
@@ -438,7 +430,7 @@ The top-level module is constructed depending on the structure of
    ```js
    { "index.html": { main: () => import("./index.html.js") } }
    ```
-2. If it is an array of strings, the top-level modules is a mapping
+2. If it is an array of strings, the top-level module is a mapping
    from their names to their modules.
    For example,
    ```js
@@ -448,7 +440,7 @@ The top-level module is constructed depending on the structure of
    ```js
    {
      "index.html": { main: () => import("./index.html.js") },
-     "hello.txt": { main: () => import("./hello.txt") }
+     "hello.txt": { main: () => import("./hello.txt.js") }
    }
    ```
 3. If it is an object, Minissg uses it as the mapping from names to
@@ -465,45 +457,45 @@ The top-level module is constructed depending on the structure of
 
 ### Static Routing
 
-Each module is uniquely associated to a name of a destination file.
-In what follows, we refer to such a name as the _name_ of a module.
+Each module is associated with a name that identifies its destination
+file. In what follows, we refer to such a name as the _name_ of a
+module.
 
-The name of the top-level module is always `index.html`.
-For other modules, which must be child modules of a module,
-their names are computed from the name of their parent module by the
-following rule:
+The name of the top-level module is the empty path, whose file name
+is `index.html`. The names of child modules are computed from the
+name of their parent module by the following rules:
 
-1. The name of the module returned by `main` function is same
-   as that of the module owning the `main` function.
-2. The name of a module associated to a relative path in a parent
-   module is obtained by appending the relative path to the end of the
-   name of the parent module.
-   The appending is done with equating path fragment `index.html` with
-   empty fragment.
-   Detailed procedure of this appending is the following:
-   1. If the name of the parent module ends with `index.html` fragment,
-      eliminate it.
-   2. If the relative path includes `.` fragment, eliminate all of
-      them.
-   2. If the name of the parent module does not end with `/`
-      and the relative path is not empty, add `/` to the beginning of
-      the relative path.
-   4. Concatenate the output of the parent module and the relative
-      path in this order.
-   5. If the concatenation result ends with `/`, append `index.html`
-      to the end of it.
+1. The name of the module returned by a `main` function is the same
+   as the name of the module owning the `main` function.
+2. The name of a module associated with a relative path in a parent
+   module is obtained by joining the relative path to the name of the
+   parent module:
+   * The relative path must be relative: absolute paths, URLs,
+     `..` segments, and paths containing `?` or `#` are rejected.
+   * All `.` segments in the relative path are dropped.
+   * A `/` separator is inserted between the parent name and the
+     relative path unless the parent name is empty or already ends
+     with `/`, or the relative path is empty.
+   * A trailing `index.html` segment in the joined name is dropped,
+     leaving the directory part: for example, joining `index.html`
+     onto `foo` gives `foo/`, and joining `index.html` onto the
+     empty name gives the empty name.
+3. The file name of a module is its name, except that an empty name
+   or a name ending with `/` gets `index.html` appended: for example,
+   `foo/` generates `foo/index.html`.
 
 For static site generation, Minissg visits all of the modules
 reachable from the top-level module.
 During this traversal, Minissg calls all `main` functions
 to determine the entire set of modules.
-After that, for each module that have effective `default` value,
-Minissg generates a file whose name is the name of the module and
+After that, for each module that has an effective `default` value,
+Minissg generates a file whose name is the file name of the module and
 whose content is the `default` value.
 
 Note that the name of a module is not always unique.
-If two modules has the same name and effective `default` values, the
-first-visited one precedes another.
+If two modules have the same file name and effective `default` values,
+the first-visited one takes precedence and the other is ignored
+(with a warning).
 Strictly speaking, the precedence is determined by the pre-order of
 the entire module tree.
 Intuitively, the order of precedence is the order of modules appearing
@@ -588,7 +580,7 @@ that can be accepted by Minissg as a file content.
 
 The association between files and their renderers is given in
 Minissg's `render` option in `vite.config.js`.
-The `render` option associates a glob pattern to a renderer.
+The `render` option associates glob patterns with renderers.
 Minissg searches for a renderer of a particular file in accordance with
 this association.
 See [Plugin Options](#plugin-options) section for details of the
@@ -610,7 +602,7 @@ you can avoid it by writing your own serializer by your hand and
 include it in server-side code.
 You can even write custom renderers and give it to Minissg through
 Minissg's `render` option.
-See [User-defined Renderer and Hydration](#user-defined-renderer-and-hydration)
+See the [User-defined Renderers and Hydration](#user-defined-renderers-and-hydration)
 section for details.
 
 ### DOCTYPE Insertion
@@ -639,14 +631,14 @@ import content from "./index.html.jsx?render&doctype";
 The value of `content` is shown below:
 
 ``` html
-<!DOCTYPE html><html><head><title>hello</title></head><body>world</doby></html>
+<!DOCTYPE html><html><head><title>hello</title></head><body>world</body></html>
 ```
 
-If we don't have `doctype` query in the `import`, `<!DOCTYPE html>` at the
-beginning of the above is lost.
+If we don't have the `doctype` query in the `import`, `<!DOCTYPE html>`
+at the beginning of the above is lost.
 
-`render` always precedes `doctype` in the query; therefore,
-`?render&doctype` and `?doctype&render` has the same meaning.
+The order of the queries does not matter: `?render&doctype` and
+`?doctype&render` have the same meaning.
 
 ### Style Sheets
 
@@ -656,7 +648,7 @@ files (or other style sheet files supported by Vite) imported in
 server-side code in the middle of loading the module corresponding to
 the file.
 
-While this looks similar to Vite's default handing of style sheets,
+While this looks similar to Vite's default handling of style sheets,
 Minissg provides more;
 if a dynamic import occurs in the middle of the path to a module,
 dynamically imported `*.css` files are also included in the set of
@@ -755,17 +747,16 @@ that refers a script like the following:
 </html>
 ```
 
-The set of scripts to be included in each page is determined by the
-same manner as style sheets;
-all the imports with `?client` query executed during loading a module
-is included in the output of that module.
+The set of scripts to be included in each page is determined in the
+same manner as style sheets: all imports with the `?client` query
+executed while loading a module are included in the output of that
+module.
 
 The client-side code is processed by Vite as well as server-side code.
 This means that you can write client-side code in any language
-that Vite (or one of its plugin) supports.
+that Vite (or one of its plugins) supports.
 Vite translates client-side code and minifies all its chunks as usual.
-Minissg does not throw anything more at Vite, but does not take
-anything more from Vite.
+Minissg adds no extra processing of its own.
 
 ### Partial Hydration
 
@@ -779,9 +770,9 @@ static file and to hydrate the view in the web browsers.
 
 As an example, here we attempt to use the `Count.jsx` presented in
 [Renderers](#renderers) section.
-At first, To enable partial hydration feature for `*.jsx` files,
-associate `**/*.jsx` to React renderer in Minissg plugin's `render`
-option.
+First, enable the partial hydration feature for `*.jsx` files by
+associating `**/*.jsx` with the React renderer in Minissg plugin's
+`render` option.
 
 By importing `Count.jsx` with `?hydrate` query as follows, we turn on
 the hydration of this component:
@@ -811,9 +802,11 @@ This results in the following output:
 
 The `/assets/hydrate-7c5f4dec.js` file is the top-level client-side
 code that hydrates the `Count` component.
-It searches for the element with `data-hydrate="g_zZoKsE"` attribute
-for the target of hydration, where `"g_zZoKsE"` is the unique
-identifier of the `Count` component.
+It searches for elements with the `data-hydrate="g_zZoKsE"` attribute
+for the targets of hydration, where `"g_zZoKsE"` is the identifier
+of the `Count` component module. The identifier is derived from the
+module id, so it is the same for every instance of the component and
+in both runs; the client script hydrates every matching element.
 The `data-hydrate-args` attribute holds the serialized argument of
 `Count` component, which is passed to the component for hydration.
 
@@ -841,7 +834,7 @@ write `vite.config.js` as follows:
 import { defineConfig } from "vite"
 
 export default defineConfig({
-  environment: {
+  environments: {
     ssr: {
       build: {
         sourcemap: true // enable sourcemap generation only in server-side run
@@ -857,7 +850,7 @@ export default defineConfig({
 ```
 
 The build order of environments is significant in Minissg:
-`ssr` must precede to `client`.
+`ssr` must precede `client`.
 By default, Minissg adjusts the order automatically.
 If you configure how the environments are built by using something like
 the `buildApp` configuration, you must keep the order at your own risk.
@@ -885,13 +878,13 @@ data["bar"] = "baz";
 
 puts a string `"baz"` with the key `"bar"` in the object to be passed
 to `foo.js`.
-Minissg serialize this object in JSON and generate a client-side
+Minissg serializes this object in JSON and generates a client-side
 module that provides the JSON object.
 Because of this implementation, the values put in this object must be
 serializable by `JSON.stringify`.
 
-In client-side code, import `./foo.js?client` in `foo.js`
-to have an access to the object passed from the server-side code.
+In client-side code, import `./foo.js?client` from within `foo.js`
+itself to access the object passed from the server-side code.
 For example, in `foo.js`, the following client-side code
 
 ```js
@@ -902,10 +895,10 @@ console.log(data["bar"]);
 
 will print `baz` in the web browser's console.
 
-The object imported by `?client` query has `id` property as its
-initial content.
-The value of the `id` property is a string of a unique identifier of
-this client-side module.
+The object imported by the `?client` query has an `id` property as
+its initial content.
+The value of the `id` property is the identifier of this client-side
+module, derived from its module id, so it is the same in both runs.
 You can overwrite or delete it if it is not needed.
 A supposed usage of `id` is to find particular HTML elements
 generated by server-side code from client-side code.
@@ -978,22 +971,22 @@ type HydrateArg = {
 ```
 
 A renderer can provide two properties `render` and `hydrate`, which
-are associated to `?render` and `?hydrate` queries, respectively.
-Both of them may have two variants: `server` for server-side code
+are associated with the `?render` and `?hydrate` queries, respectively.
+Each of them may have two variants: `server` for server-side code
 generation, and `client` for client-side.
 All of the functions in a renderer must return a string of the source
-code of an ES6 module.
-Except for `hydrate.server`, the code must be written in vanilla
+code of a module.
+Except for `hydrate.server`, which is written in the same language
+as the component file, the code must be written in vanilla
 JavaScript.
-The code returned by `hydrate.client` must be written in the same
-language as the file that `?hydrate` query is given.
 
 Each function in `render` must return a string of the source code of
 an ES6 module whose default export is the rendering function, which
 serializes the given data or component into a format specified in
-the `Content` type described in [Module Tree](#module-tree) section.
-The `render` functions takes one argument, namely `parameter`, which
-holds the value of `?render` query.
+the `Content` type described in the [Module Tree](#module-tree)
+section.
+Each `render` function takes one argument, namely `parameter`, which
+holds the value of the `?render` query.
 
 The code generated by `hydrate.server` must be a component that wraps
 the original component with hydration target container.
@@ -1012,8 +1005,8 @@ determine the target element of hydration, and perform the hydration.
 
 ### Mixing Components of Different Systems
 
-Minissg never dismiss any mixture of different component systems not
-only in a single site but even in a single page.
+Minissg does not restrict any mixture of different component systems,
+not only in a single site but even in a single page.
 Since string is the most common representation of components,
 by applying renderers to components, serializing them into strings,
 and combining them as strings,
@@ -1043,7 +1036,6 @@ following information:
   a module depending on it.
   Note that Minissg is a static site generator, not a web application
   framework.
-  Currently, we do not have any plan to enhance this feature.
 * `path`: relative path string from the parent module, or `undefined` if
   the module is either the root or made by the `main` function of the
   parent module.
@@ -1069,7 +1061,7 @@ type Context = {
 
 type Request = {
   requestName: ModuleName;
-  incoming: import("node:http").IncomingMessage;
+  incoming?: Readonly<import("node:http").IncomingMessage>;
 }
 
 type ModuleName = {
@@ -1122,16 +1114,16 @@ code.
 To make source maps available in `vite build`, the following settings
 are needed:
 
-1. Turn on `environment.ssr.build.sourcemap` in `vite.config.js` in
-   order to provide the sourcemaps of server-side code.
+1. Turn on `environments.ssr.build.sourcemap` in `vite.config.js`
+   in order to provide the sourcemaps of server-side code.
 2. Set `NODE_OPTIONS` environment variable to `--enable-source-maps`.
 
-Note that the `enviornment.ssr.build.sourcemap` option changes the
+Note that the `environments.ssr.build.sourcemap` option changes the
 build result.
 If you do not want to include source maps in your product,
 turn it on only in the development mode.
 
-Sometimes you maybe want to check the generated code by server-side
+Sometimes you may want to check the generated code by server-side
 run.
 To prevent Vite from removing it, set Minissg's `clean` option to
 `false`.
@@ -1165,13 +1157,15 @@ for details.
 
 ### `plugins`
 
-| type                                 | default     |
-|--------------------------------------|-------------|
-| `import("vite").PluginOptions`       | `[]`        |
+| type                            | default |
+|---------------------------------|---------|
+| `import("vite").PluginOption`   | `[]`    |
 
-The `plugins` option has an array of plugins used in combination with
-Minissg.
-The `plugins` array of `vite.config.js` must be a singleton.
+The `plugins` option takes a plugin or an array of plugins used in
+combination with Minissg.
+Framework plugins must be nested inside Minissg's `plugins` option,
+not listed alongside `minissg(...)` in Vite's top-level `plugins`
+array.
 For example, do not write as follows:
 
 ``` js
@@ -1198,9 +1192,9 @@ export default defineConfig({
 
 ### `render`
 
-| type                                               | default   |
-|----------------------------------------------------|-----------|
-| `Record<string, Renderer> \| Iterable<RenderItem>` | `{}`      |
+| type                                               | default |
+|----------------------------------------------------|---------|
+| `Record<string, Renderer> \| Iterable<RenderItem>` | `[]`    |
 
 This associates source files to renderers.
 The association must be specified in one of the following forms:
@@ -1253,15 +1247,14 @@ The association must be specified in one of the following forms:
   Hence, Minissg avoids optimizeDeps by default by giving an empty
   array to `optimizeDeps.entries` option.
 
-  To make optimizeDeps with Minissg work as expected, you should need
-  to list package names to be optimized in `optimizeDeps.include`
-  options.
+  To make optimizeDeps with Minissg work as expected, you should list
+  package names to be optimized in the `optimizeDeps.include` option.
   For example, if you use Vue in your project and apply optimizeDeps
   to it, add the following to `vite.config.js`:
 
   ```js
   export default defineConfig({
-    optimizedeps: { include: ['vue'] }
+    optimizeDeps: { include: ['vue'] }
   })
   ```
 
@@ -1269,7 +1262,7 @@ The association must be specified in one of the following forms:
   [@preact/preset-vite], add an appropriate list of packages to
   `optimizeDeps.include` automatically.
 
-* Minissg preserves the Vite's original HTML support.
+* Minissg preserves Vite's original HTML support.
   Actually, Minissg deals with HTML files in the same way as asset
   files.
   If an HTML file is found in `build.rolldownOptions.input` or an
