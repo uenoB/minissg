@@ -16,7 +16,7 @@
     "semantic-release": "^25.0.9"
   },
   "dependencies": {
-    "es-module-lexer": "^2.3.2",
+    "es-module-lexer": "^3.0.6",
     "picomatch": "^4.0.7"
   }
 }

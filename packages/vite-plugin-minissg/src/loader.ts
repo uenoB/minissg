@@ -271,15 +271,15 @@ export const loaderPlugin = (
         return { code: code.join('\n'), map: { mappings: '' } }
       } else {
         if (site.isAsset(id)) return
-        await init
+        await init()
         const addId = freshId(code)
         const ms = new MagicString(code)
-        for (const { d, n, ss, se } of parse(code)[0]) {
-          if (d < 0 || n == null) continue
-          const r = await this.resolve(n, id)
+        for (const imp of parse(code)[0]) {
+          if (imp.type !== 'dynamic' || imp.specifier == null) continue
+          const r = await this.resolve(imp.specifier, id)
           if (r == null || Boolean(r.external)) continue
           const load = `(${addId}${js`(${r.id}),import(${Exact(r.id, true)})`})`
-          ms.update(ss, se, load)
+          ms.update(imp.importStart, imp.importEnd, load)
         }
         if (!ms.hasChanged()) return null
         ms.appendLeft(0, `import { add as ${addId} } from ${js`${Lib}`};\n`)

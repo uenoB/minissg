@@ -12,11 +12,11 @@ const getIncludes = async dir => {
     if (!fileName.endsWith('.ts')) continue
     if (fileName.endsWith('.test.ts')) continue
     const src = (await fs.readFile(fileName)).toString()
-    await init
-    for (const { n } of parse(src)[0]) {
-      if (n == null) continue
-      if (!n.startsWith('.')) continue
-      let id = path.join(path.dirname(fileName), n)
+    await init()
+    for (const { specifier } of parse(src)[0]) {
+      if (specifier == null) continue
+      if (!specifier.startsWith('.')) continue
+      let id = path.join(path.dirname(fileName), specifier)
       if (id.startsWith(dir)) continue
       if (!id.endsWith('.ts')) id += '.ts'
       set.add(id)

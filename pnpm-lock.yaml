@@ -295,8 +295,8 @@ importers:
         specifier: ^4.4.3
         version: 4.4.3(supports-color@10.2.2)
       es-module-lexer:
-        specifier: ^2.3.2
-        version: 2.3.2
+        specifier: ^3.0.6
+        version: 3.0.6
       magic-string:
         specifier: ^0.30.21
         version: 0.30.21
@@ -314,8 +314,8 @@ importers:
   release:
     dependencies:
       es-module-lexer:
-        specifier: ^2.3.2
-        version: 2.3.2
+        specifier: ^3.0.6
+        version: 3.0.6
       picomatch:
         specifier: ^4.0.7
         version: 4.0.7
