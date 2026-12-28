@@ -30,7 +30,7 @@ type Virtual<F, N extends number> = Tuple<F, string, N, []>
 // segment when the extension is not a script extension (e.g.
 // `.html`), so put the desired chunk name there; the `.ext` tail
 // itself is what Vite's extension-based handling keys off.
-const virtualName = (id: string, ext = '.js'): string => {
+const virtualName = (id: string, ext: `.${string}` = '.js'): string => {
   const fileName = id.replace(/^.*\/|[.?#].*$/gs, '') + ext
   const stem = fileName.replace(/\.[^.]*$/, '')
   return stem === '' ? fileName : `${stem}/${fileName}`
@@ -63,7 +63,11 @@ const Renderer = (side: string, key: number, arg: string): string =>
   virtual(['Renderer', side, String(key), arg])
 const Render = (id: string, arg: string): string =>
   virtual(['Render', id, arg], virtualName(id))
-export const Exact = (id: string, resolve = false, ext = '.js'): string =>
+export const Exact = (
+  id: string,
+  resolve = false,
+  ext: `.${string}` = '.js'
+): string =>
   virtual(['Exact', id, resolve ? 'resolve' : ''], virtualName(id, ext))
 
 export const clientNodeInfo = <Node>(
