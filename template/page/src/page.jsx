@@ -10,9 +10,12 @@ export class Page extends PageClass {
   next
 
   async render(module) {
-    const a = ({ href, ...props }) => (
-      <a href={this.find(href).value?.url.value.pathname} {...props} />
-    )
+    const a = props => {
+      if (props.href == null) return <a {...props} />
+      const href = props.href
+      const path = typeof href === 'string' ? href : href.value
+      return <a {...props} href={this.anchor(path).value} />
+    }
     const html = () => (
       <Suspense fallback={null}>
         <Root title={module.frontmatter?.title}>
