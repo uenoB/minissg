@@ -24,7 +24,7 @@ jobs:
           node-version: lts/*
           cache: pnpm
       - run: pnpm install
-      - run: pnpm prettier --plugin=prettier-plugin-svelte -c .
+      - run: pnpm prettier -c .
       - run: pnpm tsc
       - run: pnpm eslint .
       - run: pnpm stylelint .

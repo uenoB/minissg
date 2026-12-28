@@ -28,7 +28,7 @@ There is no pinned `packageManager` or root `engines` field.
 
 ```sh
 pnpm install
-pnpm prettier --plugin=prettier-plugin-svelte -c .
+pnpm prettier -c .
 pnpm tsc
 pnpm eslint .
 pnpm stylelint .
@@ -147,8 +147,9 @@ pnpm --recursive --sequential run build # example/* + template/* Vite builds
 ## Style and checks
 
 - Prettier: no semicolons, single quotes, no trailing commas,
-  `arrowParens: avoid`. Use the CI prettier invocation above
-  (explicit `--plugin=prettier-plugin-svelte`), not bare `pnpm prettier`.
+  `arrowParens: avoid`. The Svelte plugin is declared in
+  `prettier.config.js`, so plain `pnpm prettier` loads it; no
+  `--plugin` flag is needed.
 - ESLint + strict TypeScript (`strictTypeChecked`): explicit function
   return types, `interface` over `type` aliases, `Record` over index
   signatures, `import type` for type-only imports
