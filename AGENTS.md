@@ -180,6 +180,22 @@ not stated there.
   `server.result`, which client `moduleParsed` / `generateBundle`
   require. Reordering the environments breaks client builds with
   "ssr result not available".
+- `server.result` is build-only: only `buildPlugin` (ssr `closeBundle`)
+  ever fills it. `loader.pre` / `loader.post` also run in `vite` dev,
+  where there is no ssr build, so they must tolerate
+  `server.result == null`: `sideOf` returns `undefined` (falling back
+  to the `id === Root` side), the `Head` / `Client` `load` handlers
+  use `?.` fallbacks, and the client `generateBundle` no-ops. The
+  client `post.transform` erasure is build-only and is guarded by
+  `environment.config.command !== 'build'` → `return null`; a missing
+  `server.result` in a build still errors (the ssr/client ordering
+  guard above). An unguarded `this.error('ssr result not available')`
+  in the client transform breaks every client-environment transform
+  in dev (HTML still renders, since that goes through the ssr runner
+  in `server.ts`). Verify dev with `pnpm vite` in a `template/*`
+  project and fetch `/` plus every `src="…"` URL from the HTML —
+  this error appeared identically on Vite 6, 7, and 8, so it is not
+  a Vite-version difference.
 - Client `moduleParsed` emits Head chunks without an explicit `name`:
   `virtualName` gives every virtual module a `stem/stem.ext` tail,
   which is what Rolldown derives a chunk name from when the extension

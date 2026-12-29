@@ -257,6 +257,8 @@ export const loaderPlugin = (
     async transform(code, id) {
       const site = getSite(this.environment)
       if (site.isClient()) {
+        // Erasure applies to builds only; dev has no ssr build.
+        if (this.environment.config.command !== 'build') return
         if (server.result == null) this.error('ssr result not available')
         const imports = server.result.erasure.get(id)
         if (imports == null) return
