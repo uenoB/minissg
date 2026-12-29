@@ -243,6 +243,9 @@ not stated there.
 
 ## Style and checks
 
+- Keep code comments simple and concise (one line where possible).
+  Put detailed explanations, rationale, and invariants in this
+  document (`AGENTS.md`) instead of in code comments.
 - Prettier: no semicolons, single quotes, no trailing commas,
   `arrowParens: avoid`. The Svelte plugin is declared in
   `prettier.config.js`, so plain `pnpm prettier` loads it; no
