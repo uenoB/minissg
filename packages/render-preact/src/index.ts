@@ -16,16 +16,15 @@ const renderer: Renderer = {
   },
   hydrate: {
     server: ({ id, moduleId, parameter: div }) => js`
+      import { jsx } from 'preact/jsx-runtime'
       import Component from ${moduleId}
       export * from ${moduleId}
       export default function(props) {
-        const Div = ${div || 'div'}
-        const args = JSON.stringify(props)
-        return (
-          <Div data-hydrate={${id}} data-hydrate-args={args}>
-            <Component {...props} />
-          </Div>
-        )
+        return jsx(${div || 'div'}, {
+          'data-hydrate': ${id},
+          'data-hydrate-args': JSON.stringify(props),
+          children: jsx(Component, props)
+        })
       }`,
     client: ({ id, moduleId, parameter: div }) => js`
       import { h, hydrate } from 'preact'
