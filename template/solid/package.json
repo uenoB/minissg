@@ -12,6 +12,6 @@
     "@solidjs/web": "^2.0.6",
     "solid-js": "^2.0.6",
     "vite": "^8.4.6",
-    "vite-plugin-minissg": "^5.1.1"
+    "vite-plugin-minissg": "^6.0.0"
   }
 }

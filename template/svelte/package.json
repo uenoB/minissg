@@ -11,6 +11,6 @@
     "@sveltejs/vite-plugin-svelte": "^7.4.0",
     "svelte": "^5.63.0",
     "vite": "^8.4.6",
-    "vite-plugin-minissg": "^5.1.1"
+    "vite-plugin-minissg": "^6.0.0"
   }
 }

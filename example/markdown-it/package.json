@@ -10,6 +10,6 @@
     "giget": "^3.3.2",
     "markdown-it": "^15.2.2",
     "vite": "^8.4.6",
-    "vite-plugin-minissg": "^5.1.1"
+    "vite-plugin-minissg": "^6.0.0"
   }
 }
