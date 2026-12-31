@@ -11,7 +11,7 @@
     "@minissg/render-react": "^3.0.4",
     "@minissg/render-solid": "^5.0.0",
     "@minissg/render-svelte": "^4.0.3",
-    "@minissg/render-vue": "^3.0.3",
+    "@minissg/render-vue": "^3.0.4",
     "@preact/preset-vite": "^2.10.6",
     "@solidjs/vite-plugin": "^3.0.1",
     "@solidjs/web": "^2.0.6",
