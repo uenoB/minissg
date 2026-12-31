@@ -35,6 +35,6 @@
   ],
   "peerDependencies": {
     "svelte": "^5",
-    "vite-plugin-minissg": "^1 || ^3 || ^4 || ^5"
+    "vite-plugin-minissg": "^1 || ^3 || ^4 || ^5 || ^6"
   }
 }
