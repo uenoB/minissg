@@ -7,7 +7,7 @@
     "serve": "vite preview"
   },
   "dependencies": {
-    "@minissg/render-preact": "^3.0.3",
+    "@minissg/render-preact": "^3.0.4",
     "@preact/preset-vite": "^2.10.6",
     "preact": "^11.3.0",
     "preact-render-to-string": "^6.8.4",
